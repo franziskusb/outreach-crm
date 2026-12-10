@@ -2,6 +2,10 @@ import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4610;
+// CI tests a production build: dev-mode on-demand compiling on slow runners remounts the page mid-test.
+const server = process.env.CI
+  ? `next build && next start -H 127.0.0.1 -p ${PORT}`
+  : `next dev -H 127.0.0.1 -p ${PORT}`;
 export const E2E_DATA_DIR = path.resolve('.e2e/data');
 
 export default defineConfig({
@@ -20,10 +24,10 @@ export default defineConfig({
     { name: 'screenshots', testMatch: /screenshots\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: `tsx tests/e2e/seed.ts && next dev -H 127.0.0.1 -p ${PORT}`,
+    command: `tsx tests/e2e/seed.ts && ${server}`,
     url: `http://127.0.0.1:${PORT}/api/leads`,
     reuseExistingServer: false,
-    timeout: 90_000,
+    timeout: process.env.CI ? 300_000 : 90_000,
     env: {
       DATA_DIR: E2E_DATA_DIR,
       NEXT_DIST_DIR: '.next-e2e',
