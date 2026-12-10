@@ -1,0 +1,394 @@
+{
+  "slug": "opening",
+  "name": "Opening: Entscheider Premium-Handwerk",
+  "purpose": "opening",
+  "definition": {
+    "steps": [
+      {
+        "id": "einstieg",
+        "title": "Einstieg und Hook",
+        "nodes": [
+          {
+            "type": "choice",
+            "id": "op_aufhaenger",
+            "label": "Aufhänger (vorher wählen)",
+            "options": [
+              {
+                "value": "anzeigen",
+                "label": "Anzeigen erkannt: „Sie schalten Anzeigen für Ihre [Küchen]“"
+              },
+              {
+                "value": "bewertungen",
+                "label": "Viele Bewertungen: „Sie haben über [80] sehr gute Bewertungen“"
+              },
+              {
+                "value": "formular",
+                "label": "Nur Formular: „Auf Ihrer Seite kann man anfragen, aber keinen Termin buchen“"
+              }
+            ]
+          },
+          {
+            "type": "say",
+            "id": "op_hallo",
+            "text": "Guten Tag {{lead.owner}}, {{me.name}} hier. Ich erwische Sie wahrscheinlich zwischen zwei Baustellen, ich mache es kurz."
+          },
+          {
+            "type": "say",
+            "id": "op_hook",
+            "text": "[Aufhänger]. Ich spreche gerade mit Betrieben wie Ihrem über eine Frage: Von den Anfragen, die reinkommen, wie viele werden am Ende Aufträge?"
+          },
+          {
+            "type": "say",
+            "id": "op_hook_frage",
+            "text": "Kann es sein, dass da bei Ihnen auch einiges nach dem Angebot einfach versandet?"
+          },
+          {
+            "type": "choice",
+            "id": "op_hook_antwort",
+            "label": "Antwort",
+            "options": [
+              {
+                "value": "ja",
+                "label": "Ja, kommt vor",
+                "goto": "bedarf"
+              },
+              {
+                "value": "nein",
+                "label": "Nein, läuft, haben wir im Griff",
+                "goto": "nachfragen"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bedarf",
+        "title": "Bedarf: drei Fragen",
+        "next": "pitch",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "op_frage_wert",
+            "text": "Was ist ein typischer Auftrag bei Ihnen wert?"
+          },
+          {
+            "type": "number",
+            "id": "op_auftragswert",
+            "label": "Typischer Auftragswert",
+            "unit": "€"
+          },
+          {
+            "type": "say",
+            "id": "op_frage_quote",
+            "text": "Von zehn Angeboten, die Sie schreiben, wie viele werden Aufträge?"
+          },
+          {
+            "type": "number",
+            "id": "op_quote",
+            "label": "Aufträge von 10 Angeboten",
+            "unit": "von 10"
+          },
+          {
+            "type": "say",
+            "id": "op_frage_nachfassen",
+            "text": "Wer fasst nach, wenn auf ein Angebot zwei Wochen keine Antwort kommt?"
+          },
+          {
+            "type": "text",
+            "id": "op_nachfassen",
+            "label": "Wer fasst nach?",
+            "placeholder": "niemand, Büro, Chef selbst ..."
+          },
+          {
+            "type": "text",
+            "id": "op_optional",
+            "label": "Optional, wenn er gern redet: Herkunft der Anfragen, Werbebudget im Monat, ausgelastet bis wann, fehlen eher Monteure?",
+            "multiline": true
+          },
+          {
+            "type": "check",
+            "id": "op_luecke",
+            "label": "Lücke gefunden",
+            "help": "Quote unter 3 von 10, niemand fasst fest nach oder Anfragen ohne Budget. Dann weiter zum Pitch.",
+            "withNote": true
+          }
+        ]
+      },
+      {
+        "id": "nachfragen",
+        "title": "Nachfragen, wenn alles läuft",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "op_nachfrage",
+            "text": "Das heißt, Sie wissen bei jeder Anfrage, woher sie kam, jede bekommt schnell einen Termin, und jedes Angebot wird nachgefasst?"
+          },
+          {
+            "type": "say",
+            "id": "op_nachfrage_2",
+            "text": "Dann sind Sie weiter als die meisten. Darf ich trotzdem kurz fragen:"
+          },
+          {
+            "type": "check",
+            "id": "op_ap_preisrahmen",
+            "label": "Steht auf Ihrer Seite ein Preisrahmen, damit nur Leute mit passendem Budget anfragen?"
+          },
+          {
+            "type": "check",
+            "id": "op_ap_termin",
+            "label": "Kann jemand, der abends anfragt, gleich einen Termin buchen?"
+          },
+          {
+            "type": "check",
+            "id": "op_ap_anzeigen",
+            "label": "Wissen Sie, welche Ihrer Anzeigen zu Aufträgen führen?"
+          },
+          {
+            "type": "say",
+            "id": "op_nachfrage_luecke",
+            "text": "Dann bleibt vermutlich doch die eine oder andere Anfrage liegen, oder?"
+          },
+          {
+            "type": "say",
+            "id": "op_nachfrage_gewinn",
+            "text": "Wenn aus Ihren bestehenden Anfragen zwei Aufträge im Quartal mehr würden, ohne Mehraufwand für Sie, wäre das interessant?"
+          },
+          {
+            "type": "say",
+            "id": "op_kein_thema",
+            "text": "Dann ist das Thema für Sie gerade nicht dran, verstehe ich das richtig?"
+          },
+          {
+            "type": "say",
+            "id": "op_kein_thema_ende",
+            "text": "Dann wünsche ich weiter viel Erfolg. Darf ich mich in ein paar Monaten noch einmal melden?"
+          },
+          {
+            "type": "choice",
+            "id": "op_nachfrage_ergebnis",
+            "label": "Ergebnis",
+            "options": [
+              {
+                "value": "luecke",
+                "label": "Doch etwas verloren, weiter zum Pitch",
+                "goto": "pitch"
+              },
+              {
+                "value": "kein_bedarf",
+                "label": "Kein Bedarf, Ende",
+                "goto": "abschluss"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pitch",
+        "title": "Pitch",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "op_bestaetigung_1",
+            "text": "Sie bauen hochwertige [Wintergärten], richtig?"
+          },
+          {
+            "type": "say",
+            "id": "op_bestaetigung_2",
+            "text": "Und die größeren Projekte sollen bei Ihnen landen, nicht bei der Konkurrenz."
+          },
+          {
+            "type": "say",
+            "id": "op_bestaetigung_3",
+            "text": "Gut, dann passt mein Anliegen."
+          },
+          {
+            "type": "say",
+            "id": "op_pitch",
+            "text": "Der Grund für meinen Anruf: Ich verbinde für Betriebe Anfrage, Terminbuchung und Nachfassen, damit keine Anfrage liegen bleibt. [Kurzes Referenzbeispiel]"
+          },
+          {
+            "type": "say",
+            "id": "op_pitch_testkunde",
+            "text": "Für das Handwerk suche ich gerade zwei Betriebe, mit denen ich das zu besonderen Konditionen aufbaue. Ich würde gern herausfinden, ob das bei Ihnen passt."
+          },
+          {
+            "type": "say",
+            "id": "op_pitch_termin",
+            "text": "Haben Sie die Tage 30 Minuten, oder passt es jetzt direkt?"
+          },
+          {
+            "type": "check",
+            "id": "op_haltung",
+            "label": "Ruhig und klar bleiben",
+            "help": "Nichts verkaufen, keinen Preis nennen. Ziel ist nur ein kurzer Termin."
+          }
+        ]
+      },
+      {
+        "id": "einwaende",
+        "title": "Einwände",
+        "nodes": [
+          {
+            "type": "objection",
+            "id": "op_einwand_zeit",
+            "title": "„Keine Zeit“",
+            "response": "Verstehe. Wann passt es besser, morgen früh oder am Nachmittag?"
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_schicken",
+            "title": "„Schicken Sie was“",
+            "response": "Mache ich. Damit es passt: Was ist ein typischer Auftrag bei Ihnen wert? (Dann: Von zehn Angeboten, wie viele werden Aufträge? Wer fasst nach?)"
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_agentur",
+            "title": "„Haben schon eine Agentur“",
+            "response": "Gut. Die bringt Anfragen. Mir geht es um das, was danach passiert: Termin, Angebot, Nachfassen. Wer macht das bei Ihnen?"
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_zehnte",
+            "title": "„Sie sind der Zehnte diesen Monat“",
+            "response": "Das glaube ich sofort. Die meisten rufen wegen einer neuen Website an. Mir geht es um etwas anderes: wie viele Ihrer Anfragen am Ende Aufträge werden."
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_worum",
+            "title": "„Worum geht es genau?“",
+            "response": "Ich würde Ihnen gerne ein kostenloses Erstgespräch anbieten und Ihnen zeigen, wie aus Ihren Anfragen mehr Aufträge werden. Dafür muss ich aber noch ein wenig mehr über Ihren Betrieb wissen. Haben Sie die Tage 30 Minuten, oder passt es jetzt direkt?"
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_nummer",
+            "title": "„Woher haben Sie die Nummer?“",
+            "response": "Von Ihrem Google-Eintrag."
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_preis",
+            "title": "„Was kostet das?“",
+            "response": "Hängt davon ab, was Sie schon haben. Genau das klären wir in den 30 Minuten."
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_kein_interesse",
+            "title": "„Kein Interesse“",
+            "response": "Verstehe. Darf ich trotzdem eine Frage stellen: Wie viele Ihrer Angebote werden am Ende Aufträge? (Bleibt es beim Nein: bedanken und in ein paar Monaten wieder melden.)"
+          },
+          {
+            "type": "objection",
+            "id": "op_einwand_zweites_nein",
+            "title": "Zweites klares Nein",
+            "response": "Bedanken, verabschieden, auf die Sperrliste."
+          }
+        ]
+      },
+      {
+        "id": "termin",
+        "title": "Termin",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "op_termin_tag",
+            "text": "Passt es Ihnen besser morgen oder übermorgen?"
+          },
+          {
+            "type": "say",
+            "id": "op_termin_tageszeit",
+            "text": "Eher vormittags oder eher nachmittags?"
+          },
+          {
+            "type": "say",
+            "id": "op_termin_uhrzeit",
+            "text": "Passt Ihnen [X] Uhr oder eher [Y] Uhr?"
+          },
+          {
+            "type": "say",
+            "id": "op_termin_bestaetigung",
+            "text": "Wunderbar, dann sprechen wir am [Tag] um [Uhrzeit] und ich stelle Ihnen ein paar kurze Fragen, um herauszufinden, ob ich Ihnen weiterhelfen kann."
+          },
+          {
+            "type": "text",
+            "id": "op_termin_zeit",
+            "label": "Termin (innerhalb von 5 Werktagen)",
+            "placeholder": "z. B. Do 8:00 Uhr"
+          },
+          {
+            "type": "check",
+            "id": "op_termin_kalender",
+            "label": "Im Kalender eingetragen, Bestätigung verschickt"
+          },
+          {
+            "type": "choice",
+            "id": "op_termin_ergebnis",
+            "label": "Ergebnis",
+            "options": [
+              {
+                "value": "termin",
+                "label": "Termin vereinbart",
+                "goto": "abschluss"
+              },
+              {
+                "value": "follow_up",
+                "label": "Follow-up",
+                "goto": "follow-up"
+              },
+              {
+                "value": "kein_interesse",
+                "label": "Kein Interesse",
+                "goto": "abschluss"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "follow-up",
+        "title": "Follow-up",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "op_followup_frage",
+            "text": "Wann erreiche ich Sie am besten, eher früh morgens oder am späten Nachmittag?"
+          },
+          {
+            "type": "text",
+            "id": "op_followup_zeit",
+            "label": "Nächster Kontakt",
+            "placeholder": "Datum und Uhrzeit"
+          },
+          {
+            "type": "text",
+            "id": "op_followup_grund",
+            "label": "Grund / worauf warten wir?"
+          }
+        ]
+      },
+      {
+        "id": "abschluss",
+        "title": "Abschluss und Notiz",
+        "nodes": [
+          {
+            "type": "check",
+            "id": "op_wiedermelden",
+            "label": "Darf ich mich wieder melden?",
+            "withNote": true
+          },
+          {
+            "type": "text",
+            "id": "op_empfehlung",
+            "label": "Empfehlung an Kollegen"
+          },
+          {
+            "type": "text",
+            "id": "op_notiz",
+            "label": "Notiz",
+            "placeholder": "Gewerk, Auftragsquellen, Engpass Anfragen oder Monteure, Entscheider",
+            "multiline": true
+          }
+        ]
+      }
+    ]
+  }
+}

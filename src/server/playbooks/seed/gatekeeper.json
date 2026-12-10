@@ -1,0 +1,176 @@
+{
+  "slug": "gatekeeper",
+  "name": "Gatekeeper: zum Entscheider durchstellen",
+  "purpose": "gatekeeper",
+  "definition": {
+    "steps": [
+      {
+        "id": "einstieg",
+        "title": "Einstieg",
+        "nodes": [
+          {
+            "type": "check",
+            "id": "gk_ton",
+            "label": "Ton: ruhig, freundlich, klar",
+            "help": "Kurz sagen, wen du sprechen möchtest. Bei Rückfragen ruhig bleiben und beim Anliegen bleiben."
+          },
+          {
+            "type": "say",
+            "id": "gk_opener",
+            "text": "Guten Tag, hier ist {{me.name}}. Ich würde gerne mit {{lead.owner}} sprechen."
+          },
+          {
+            "type": "say",
+            "id": "gk_durchstellen",
+            "text": "Können Sie mich kurz durchstellen?"
+          }
+        ]
+      },
+      {
+        "id": "rueckfragen",
+        "title": "Rückfragen",
+        "nodes": [
+          {
+            "type": "objection",
+            "id": "gk_worum",
+            "title": "„Worum geht es genau?“",
+            "response": "Es geht um die Anfragen für Ihre [Wintergärten]. Das würde ich gern kurz mit {{lead.owner}} selbst besprechen."
+          },
+          {
+            "type": "objection",
+            "id": "gk_details",
+            "title": "Fragt weiter nach Details",
+            "response": "Es geht darum, wie aus Ihren Anfragen mehr Aufträge werden. Das bespreche ich am besten direkt mit {{lead.owner}}. Können Sie mich kurz verbinden?"
+          },
+          {
+            "type": "objection",
+            "id": "gk_schon_gesprochen",
+            "title": "„Haben Sie schon mit ihm gesprochen?“",
+            "response": "Noch nicht. Ich habe ein paar konkrete Punkte zu Ihren Anfragen, die ich gern kurz mit {{lead.owner}} bespreche. Können Sie mich verbinden?"
+          },
+          {
+            "type": "objection",
+            "id": "gk_mail",
+            "title": "„Schicken Sie eine Mail“",
+            "response": "Mache ich gern. Am Telefon ist es aber in zwei Minuten geklärt. Ist {{lead.owner}} gerade da? Sonst: Wann erreiche ich ihn am besten?"
+          },
+          {
+            "type": "objection",
+            "id": "gk_keine_zeit",
+            "title": "„Gerade nicht erreichbar“ / „keine Zeit“",
+            "response": "Kein Problem. Wann passt ein neuer Anruf besser, später heute oder morgen? (Antwort abwarten) Danke, dann melde ich mich wieder."
+          },
+          {
+            "type": "objection",
+            "id": "gk_nicht_im_haus",
+            "title": "„Nicht im Haus“ / auf der Baustelle",
+            "response": "Verstehe. Wann ist er am ehesten im Büro, morgens oder am Nachmittag? (Antwort abwarten) Danke, dann melde ich mich dann noch einmal."
+          }
+        ]
+      },
+      {
+        "id": "durchstellen",
+        "title": "Durchstellen",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "gk_verbinden",
+            "text": "Ich weiß nicht, ob Sie das Thema entscheiden. Wenn {{lead.owner}} gerade nicht da ist, melde ich mich gern später noch einmal."
+          },
+          {
+            "type": "say",
+            "id": "gk_verbinden_bitte",
+            "text": "Wenn er da ist, verbinden Sie mich doch bitte kurz."
+          }
+        ]
+      },
+      {
+        "id": "ergebnis",
+        "title": "Ergebnis",
+        "nodes": [
+          {
+            "type": "choice",
+            "id": "gk_ergebnis",
+            "label": "Wie ging es aus?",
+            "options": [
+              {
+                "value": "durchgestellt",
+                "label": "Durchgestellt",
+                "goto": "abschluss"
+              },
+              {
+                "value": "rueckrufzeit",
+                "label": "Rückrufzeit bekommen",
+                "goto": "rueckrufzeit"
+              },
+              {
+                "value": "abgewimmelt",
+                "label": "Abgewimmelt",
+                "goto": "abgewimmelt"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rueckrufzeit",
+        "title": "Rückrufzeit",
+        "next": "abschluss",
+        "nodes": [
+          {
+            "type": "text",
+            "id": "gk_rueckruf_zeit",
+            "label": "Wann erreiche ich den Entscheider?",
+            "placeholder": "z. B. morgen 7:30 Uhr oder ab 16 Uhr"
+          },
+          {
+            "type": "text",
+            "id": "gk_name_vorzimmer",
+            "label": "Name der Person am Telefon",
+            "placeholder": "z. B. Frau Müller, Büro"
+          },
+          {
+            "type": "say",
+            "id": "gk_rueckruf_danke",
+            "text": "Alles klar, vielen Dank, ich melde mich dann noch einmal."
+          }
+        ]
+      },
+      {
+        "id": "abgewimmelt",
+        "title": "Abgewimmelt",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "gk_ende",
+            "text": "Kein Problem. Dann versuche ich es später noch einmal. Darf ich Ihnen meine Nummer für einen Rückruf geben?"
+          },
+          {
+            "type": "check",
+            "id": "gk_nummer_hinterlassen",
+            "label": "Rückrufnummer und Betreff hinterlassen",
+            "help": "Betreff z. B. „Anfragen für Ihre Wintergärten“. Dann weiter zum nächsten Anruf.",
+            "withNote": true
+          }
+        ]
+      },
+      {
+        "id": "abschluss",
+        "title": "Abschluss",
+        "nodes": [
+          {
+            "type": "check",
+            "id": "gk_weiter_opening",
+            "label": "Durchgestellt: weiter mit dem Opening-Playbook"
+          },
+          {
+            "type": "text",
+            "id": "gk_notiz",
+            "label": "Notiz",
+            "multiline": true
+          }
+        ]
+      }
+    ]
+  }
+}

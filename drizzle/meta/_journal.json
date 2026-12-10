@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796906467151,
+      "tag": "0000_lucky_redwing",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796907807789,
+      "tag": "0001_mighty_orphan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796916038906,
+      "tag": "0002_rename_legacy_stage",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796916039136,
+      "tag": "0003_settings",
+      "breakpoints": true
+    }
+  ]
+}

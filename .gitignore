@@ -1,0 +1,16 @@
+__pycache__/
+*.log
+.DS_Store
+node_modules/
+.next/
+.next-*/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+.e2e/
+# Personal config and Twilio secrets; .env.example is the template.
+.env*
+!.env.example
+/data/
+screenshots/

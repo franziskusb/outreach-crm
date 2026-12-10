@@ -1,0 +1,414 @@
+{
+  "slug": "setting",
+  "name": "Setting: Qualifizierung",
+  "purpose": "setting",
+  "definition": {
+    "steps": [
+      {
+        "id": "einstieg",
+        "title": "Einstieg und Zeit",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_opener",
+            "text": "Hallo {{lead.owner}}, hier ist {{me.name}}. Wir hatten für heute ein kurzes Gespräch vereinbart."
+          },
+          {
+            "type": "say",
+            "id": "st_erinnern",
+            "text": "Es ging um Ihre Anfragen und wie daraus mehr Aufträge werden."
+          },
+          {
+            "type": "say",
+            "id": "st_zeit",
+            "text": "Passt es gerade, etwa 20 Minuten?"
+          },
+          {
+            "type": "objection",
+            "id": "st_einwand_keine_zeit",
+            "title": "„Gerade keine Zeit“",
+            "response": "Kein Problem. Wann rufe ich Sie wieder an, heute Nachmittag oder morgen Vormittag?"
+          },
+          {
+            "type": "text",
+            "id": "st_rueckruf",
+            "label": "Rückruf vereinbart für",
+            "placeholder": "Datum und Uhrzeit"
+          }
+        ]
+      },
+      {
+        "id": "problem",
+        "title": "Ist-Situation und Problem",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_intro",
+            "text": "Erzählen Sie mir kurz, wie Ihr Betrieb aufgestellt ist und woher Ihre Anfragen heute kommen."
+          },
+          {
+            "type": "text",
+            "id": "st_ist",
+            "label": "Ist-Situation",
+            "multiline": true
+          },
+          {
+            "type": "say",
+            "id": "st_probleme",
+            "text": "Wo hakt es aktuell zwischen Anfrage und Auftrag?"
+          },
+          {
+            "type": "say",
+            "id": "st_ursache",
+            "text": "Woran liegt das aus Ihrer Sicht?"
+          },
+          {
+            "type": "say",
+            "id": "st_schaden",
+            "text": "Was kostet Sie das ungefähr, an Aufträgen oder an Zeit?"
+          },
+          {
+            "type": "text",
+            "id": "st_problem",
+            "label": "Problem, Ursache, Schaden",
+            "multiline": true
+          },
+          {
+            "type": "say",
+            "id": "st_methode",
+            "text": "Haben Sie schon einmal etwas versucht, damit keine Anfrage liegen bleibt?"
+          },
+          {
+            "type": "objection",
+            "id": "st_methode_nein",
+            "title": "Antwort: „Nein, noch nicht“",
+            "response": "Was hat bisher dagegen gesprochen?"
+          },
+          {
+            "type": "objection",
+            "id": "st_methode_ja",
+            "title": "Antwort: „Ja, haben wir schon“",
+            "response": "Was hat dabei funktioniert und was nicht?"
+          },
+          {
+            "type": "say",
+            "id": "st_abgehalten",
+            "text": "Wie lange besteht das Problem schon?"
+          },
+          {
+            "type": "say",
+            "id": "st_kernfrage",
+            "text": "Wie wichtig ist es Ihnen, das in den nächsten Monaten zu lösen?"
+          },
+          {
+            "type": "check",
+            "id": "krit_bedarf",
+            "label": "Kriterium 1: Bedarf",
+            "help": "Es gibt ein konkretes Problem, das er lösen möchte.",
+            "withNote": true
+          }
+        ]
+      },
+      {
+        "id": "eckdaten",
+        "title": "Erlaubnis, Eckdaten, Ziel",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_freude",
+            "text": "Danke, das hilft mir sehr."
+          },
+          {
+            "type": "say",
+            "id": "st_erlaubnis",
+            "text": "Damit ich einschätzen kann, ob ich wirklich helfen kann, habe ich noch ein paar Fragen zu Ihrem Betrieb und Ihren Zielen. Ist das in Ordnung?"
+          },
+          {
+            "type": "say",
+            "id": "st_eckdaten",
+            "text": "Wie lange gibt es Ihren Betrieb, wie viele Mitarbeiter haben Sie und in welcher Größenordnung liegt Ihr Umsatz?"
+          },
+          {
+            "type": "number",
+            "id": "st_jahre",
+            "label": "Betrieb seit",
+            "unit": "Jahren"
+          },
+          {
+            "type": "number",
+            "id": "st_mitarbeiter",
+            "label": "Mitarbeiter",
+            "unit": "Personen"
+          },
+          {
+            "type": "number",
+            "id": "st_umsatz",
+            "label": "Umsatz",
+            "unit": "€ im Jahr"
+          },
+          {
+            "type": "text",
+            "id": "st_herkunft",
+            "label": "Wie sind Sie auf uns aufmerksam geworden?"
+          },
+          {
+            "type": "objection",
+            "id": "st_einwand_zahlen",
+            "title": "Will keine Zahlen nennen",
+            "response": "Eine grobe Größenordnung reicht. Ich frage nur, damit mein Vorschlag zu Ihrem Betrieb passt."
+          },
+          {
+            "type": "say",
+            "id": "st_ziel",
+            "text": "Was möchten Sie in den nächsten zwölf Monaten erreichen, und warum ist Ihnen das wichtig?"
+          },
+          {
+            "type": "text",
+            "id": "st_ziel_text",
+            "label": "Ziel (möglichst in Zahlen)",
+            "placeholder": "z. B. 2 Aufträge über 20.000 € mehr im Monat"
+          },
+          {
+            "type": "text",
+            "id": "st_motiv",
+            "label": "Motiv",
+            "placeholder": "mehr Aufträge, ruhigere Auslastung, weniger Aufwand ..."
+          }
+        ]
+      },
+      {
+        "id": "budget",
+        "title": "Budget",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_budget_frage",
+            "text": "Gibt es für das Thema ein Budget, oder in welchem Rahmen denken Sie?"
+          },
+          {
+            "type": "number",
+            "id": "st_budget",
+            "label": "Genanntes Budget",
+            "unit": "€"
+          },
+          {
+            "type": "say",
+            "id": "st_budget_verfuegbar",
+            "text": "Wäre das Budget kurzfristig verfügbar?"
+          },
+          {
+            "type": "objection",
+            "id": "st_budget_was",
+            "title": "„Wofür genau?“",
+            "response": "Das klären wir im nächsten Termin im Detail. Ich frage jetzt nur, ob ein Budget grundsätzlich vorhanden ist, damit ich Ihnen nichts Unpassendes vorschlage."
+          },
+          {
+            "type": "objection",
+            "id": "st_budget_nichts",
+            "title": "„Ich will nichts investieren“",
+            "response": "Verstehe. Ohne Budget kann ich Ihnen derzeit leider nicht sinnvoll helfen. Darf ich mich später noch einmal melden?"
+          },
+          {
+            "type": "objection",
+            "id": "st_budget_weiss_nicht",
+            "title": "„Weiß ich nicht“",
+            "response": "Erfahrungsgemäß liegt so ein Vorhaben bei [Betrag]. Wäre das für Sie grundsätzlich machbar?"
+          },
+          {
+            "type": "objection",
+            "id": "st_budget_zu_gering",
+            "title": "Genannter Betrag deutlich zu niedrig",
+            "response": "Mit diesem Betrag wird es schwierig. Üblich sind eher [Betrag]. Wäre das denkbar?"
+          },
+          {
+            "type": "objection",
+            "id": "st_budget_zu_wenig",
+            "title": "Budget reicht nicht",
+            "response": "Dann passt es im Moment nicht, und ich möchte Ihre Zeit nicht verschwenden. Wann wäre es eher ein Thema?"
+          },
+          {
+            "type": "check",
+            "id": "krit_budget",
+            "label": "Kriterium 3: Budget",
+            "help": "Ein passendes Budget ist vorhanden.",
+            "withNote": true
+          }
+        ]
+      },
+      {
+        "id": "entscheider-start",
+        "title": "Entscheider, Start, Ergebnis",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_entscheider",
+            "text": "Entscheiden Sie das allein, oder gibt es Partner oder Gesellschafter?"
+          },
+          {
+            "type": "say",
+            "id": "st_absprache",
+            "text": "Gibt es sonst jemanden, mit dem Sie so etwas absprechen?"
+          },
+          {
+            "type": "objection",
+            "id": "st_einwand_absprache",
+            "title": "Stimmt sich mit jemandem ab",
+            "response": "Dann wäre es gut, wenn [Name] beim nächsten Termin dabei ist. Passt das?"
+          },
+          {
+            "type": "check",
+            "id": "krit_entscheider",
+            "label": "Kriterium 4: Entscheider",
+            "help": "Alle Entscheider sind beim nächsten Termin dabei.",
+            "withNote": true
+          },
+          {
+            "type": "say",
+            "id": "st_ueberleitung",
+            "text": "Das klingt, als könnte ich Ihnen helfen. Zwei kurze Fragen noch."
+          },
+          {
+            "type": "say",
+            "id": "st_zeit_monat",
+            "text": "Hätten Sie ein paar Stunden im Monat Zeit, um das gemeinsam umzusetzen?"
+          },
+          {
+            "type": "objection",
+            "id": "st_einwand_keine_zeit_monat",
+            "title": "Hat keine Zeit für die Umsetzung",
+            "response": "Ohne etwas Zeit Ihrerseits wird es schwer. Wann hätten Sie eher Luft?"
+          },
+          {
+            "type": "say",
+            "id": "st_start",
+            "text": "Ab wann könnten Sie starten?"
+          },
+          {
+            "type": "say",
+            "id": "st_urlaub",
+            "text": "Steht in den nächsten Wochen etwas an, zum Beispiel Urlaub?"
+          },
+          {
+            "type": "check",
+            "id": "krit_zeitpunkt",
+            "label": "Kriterium 5: Zeitpunkt",
+            "help": "Ein Start in den nächsten Wochen ist realistisch.",
+            "withNote": true
+          },
+          {
+            "type": "check",
+            "id": "krit_passung",
+            "label": "Kriterium 2: Passung",
+            "help": "Die Zusammenarbeit fühlt sich für beide Seiten stimmig an.",
+            "withNote": true
+          },
+          {
+            "type": "choice",
+            "id": "st_ergebnis",
+            "label": "Ergebnis",
+            "options": [
+              {
+                "value": "qualifiziert",
+                "label": "Alle Kriterien erfüllt",
+                "goto": "termin"
+              },
+              {
+                "value": "follow_up",
+                "label": "Follow-up",
+                "goto": "follow-up"
+              },
+              {
+                "value": "unqualifiziert",
+                "label": "Unqualifiziert",
+                "goto": "abschluss"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "termin",
+        "title": "Termin",
+        "next": "abschluss",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_termin",
+            "text": "Wann passt Ihnen ein ausführlicher Termin von etwa einer Stunde?"
+          },
+          {
+            "type": "text",
+            "id": "st_termin_zeit",
+            "label": "Termin (in den nächsten Werktagen)",
+            "placeholder": "Datum und Uhrzeit"
+          },
+          {
+            "type": "say",
+            "id": "st_zoom",
+            "text": "Wir machen den Termin per Video, dann kann ich Ihnen etwas zeigen. Ich schicke Ihnen eine Bestätigung. Ist das Ihre E-Mail-Adresse?"
+          },
+          {
+            "type": "text",
+            "id": "st_email",
+            "label": "E-Mail für die Bestätigung"
+          },
+          {
+            "type": "say",
+            "id": "st_ziele_notieren",
+            "text": "Wenn Sie mögen, notieren Sie bis dahin kurz Ihre wichtigsten Ziele."
+          },
+          {
+            "type": "say",
+            "id": "st_zuverlaessig",
+            "text": "Falls etwas dazwischenkommt, geben Sie mir bitte kurz Bescheid."
+          },
+          {
+            "type": "say",
+            "id": "st_fragen",
+            "text": "Haben Sie noch Fragen dazu?"
+          },
+          {
+            "type": "check",
+            "id": "st_kalender",
+            "label": "Im Kalender eingetragen, Bestätigung verschickt"
+          }
+        ]
+      },
+      {
+        "id": "follow-up",
+        "title": "Follow-up",
+        "nodes": [
+          {
+            "type": "say",
+            "id": "st_followup",
+            "text": "Wenn wir in den nächsten Tagen keinen Termin finden, melde ich mich nächste Woche noch einmal, dann schauen wir gemeinsam in den Kalender."
+          },
+          {
+            "type": "text",
+            "id": "st_followup_zeit",
+            "label": "Nächster Kontakt",
+            "placeholder": "Datum und Uhrzeit"
+          },
+          {
+            "type": "text",
+            "id": "st_followup_grund",
+            "label": "Was fehlt noch?",
+            "placeholder": "Budget, zweiter Entscheider, Zeitpunkt ..."
+          }
+        ]
+      },
+      {
+        "id": "abschluss",
+        "title": "Abschluss und Notiz",
+        "nodes": [
+          {
+            "type": "text",
+            "id": "st_notiz",
+            "label": "Notiz",
+            "multiline": true
+          }
+        ]
+      }
+    ]
+  }
+}

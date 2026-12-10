@@ -1,0 +1,26 @@
+# AGENTS.md
+
+Local cold-call CRM: Next.js App Router, React 19, Drizzle + better-sqlite3, shadcn/ui, Twilio Voice SDK, pnpm. See README.md for architecture and setup.
+
+## Rules
+
+- Never place a real call and never run `pnpm deploy:twilio` unless the user asks; it changes live Twilio config.
+- Never read or print the Twilio env files or `.env*` (except `.env.example`). Secrets are parsed server-side only (`src/server/secrets.ts`).
+- Tests never touch real data: unit tests use temp DBs, e2e runs on port 4610 against `.e2e/data` with Twilio stubbed.
+- Migrations are additive only (`pnpm db:generate`, data fixes via `drizzle-kit generate --custom`); they run at startup.
+- Code, comments and docs in English; data keys (stage ids, dispositions) and the seed playbook texts stay German.
+- No em dashes in UI text or docs.
+
+## Where things go
+
+- Shared, client-safe code and zod schemas: `src/lib/`. Server-only code: `src/server/`. Route handlers validate input and output with the shared schemas (`src/lib/api.ts`, `src/lib/settings.ts`).
+- UI strings: add the key to `src/lib/i18n/de.ts` and `en.ts`, then `const { t } = useI18n()`. No hardcoded UI text.
+- Non-secret settings: add the field to `settingsSchema` (`src/lib/settings.ts`), its env var in `src/server/settings.ts` and `.env.example`, and a field on the settings page. Read it with `getSettings(db)`, not `config`.
+
+## Checks
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
+```
+
+UI changes: check 390 and 1280 px in both languages (`tests/e2e/settings.spec.ts` covers the overflow check).
