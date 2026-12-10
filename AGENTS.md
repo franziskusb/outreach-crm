@@ -24,3 +24,5 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
 ```
 
 UI changes: check 390 and 1280 px in both languages (`tests/e2e/settings.spec.ts` covers the overflow check).
+
+README images: `pnpm screenshots:readme` rebuilds `docs/images/` from the fictitious demo data in `tests/fixtures/demo/` (own port 4620 and `.e2e/readme-data`, Twilio stubbed, demo website served from `tests/fixtures/demo/site/`). Never put real leads or names into it.

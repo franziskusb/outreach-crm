@@ -10,7 +10,7 @@ const config = [
       '@typescript-eslint/no-non-null-assertion': 'error',
     },
   },
-  { ignores: ['.next/**', '.next-e2e/**', '.e2e/**', 'node_modules/**', 'functions/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**', 'screenshots/**'] },
+  { ignores: ['.next/**', '.next-e2e/**', '.next-readme/**', '.e2e/**', 'node_modules/**', 'functions/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**', 'screenshots/**'] },
 ];
 
 export default config;

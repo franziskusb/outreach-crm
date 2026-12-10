@@ -2,6 +2,26 @@
 
 A small local CRM for cold calling, in the spirit of Close.com. Leads, pipeline stages, a call timeline with recordings and transcripts, appointments, call playbooks ("Leitfäden"), a sortable table and an analytics view. Calls run in the browser over Twilio; Twilio records them and a local Whisper model transcribes them. Callbacks to your number ring in the app and fall back to a voicemail after 25 s.
 
+## Screenshots
+
+All data in these pictures is fictitious (demo businesses, `*.example` domains, film and TV phone numbers). They are rebuilt with `pnpm screenshots:readme`.
+
+![Lead list, lead detail and the lead's website in the preview pane](docs/images/lead-preview.png)
+*Leads on the left, the selected lead in the middle, its website on the right.*
+
+![Playbook filled in during a call](docs/images/playbook.png)
+*A playbook ("Leitfaden") mid-run: branch chosen, numbers and notes filled in, autosaved.*
+
+![Lead history with recordings, transcript, voicemail, notes and stage changes](docs/images/timeline.png)
+*The history: calls with recording and transcript, playbook answers, a busy call, a voicemail, notes and stage changes.*
+
+![Analytics view in English](docs/images/stats-en.png)
+*Analytics, here in English: calls per day by outcome, conversation results, pipeline and decision maker rate.*
+
+<img src="docs/images/mobile-detail.png" alt="Lead detail on a phone" width="300">
+
+*Lead detail on a phone, with the call button pinned to the bottom.*
+
 ## Architecture
 
 ```
@@ -37,7 +57,7 @@ Twilio
 | `src/lib/i18n/` | Dictionaries (`de.ts`, `en.ts`) and helpers; `src/components/i18n/` has the provider and DE/EN switch |
 | `src/lib/settings.ts`, `src/server/settings.ts` | Settings schema and the DB > env > default merge |
 | `drizzle/` | Generated migrations, applied at startup (additive only) |
-| `scripts/` | `import`, `backup`, `export-sheet`, `deploy-twilio` |
+| `scripts/` | `import`, `backup`, `export-sheet`, `deploy-twilio`, `optimize-png` (README images) |
 | `examples/` | `leads.example.csv` with fictitious rows |
 | `transcribe.py` | Splits a dual-channel recording and transcribes each side with mlx-whisper |
 | `functions/*.js` | Twilio Functions |
@@ -113,6 +133,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm test:e2e          # Playwright on port 4610 against a seeded copy in .e2e/data, Twilio stubbed
 pnpm test:all          # typecheck, lint, unit, e2e
 pnpm screenshots       # 390 and 1280 px screenshots into screenshots/ (gitignored)
+pnpm screenshots:readme  # README images in docs/images from the fictitious demo data (port 4620, .e2e/readme-data)
 ```
 
 ## Data and backups

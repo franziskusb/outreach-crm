@@ -17,7 +17,8 @@
     "backup": "tsx scripts/backup.ts",
     "export:sheet": "tsx scripts/export-sheet.ts",
     "deploy:twilio": "tsx scripts/deploy-twilio.ts",
-    "screenshots": "playwright test --project=screenshots"
+    "screenshots": "playwright test --project=screenshots",
+    "screenshots:readme": "playwright test -c playwright.readme.config.ts && tsx scripts/optimize-png.ts docs/images"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
