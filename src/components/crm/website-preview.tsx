@@ -123,7 +123,7 @@ export function WebsitePreview({ url, onCollapse }: { url: string | null; onColl
   );
 }
 
-function Empty({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
+function Empty({ title, text, children }: { title: string; text?: string | undefined; children?: React.ReactNode }) {
   return (
     <div className="flex h-full flex-col items-center justify-center p-6 text-center">
       <p className="text-sm font-medium">{title}</p>

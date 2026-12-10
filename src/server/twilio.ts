@@ -34,7 +34,7 @@ export async function twilioGet(region: Region, rest: string, timeoutMs = 20_000
 
 export async function twilioJson<S extends z.ZodType>(region: Region, rest: string, schema: S): Promise<z.output<S>> {
   const res = await twilioGet(region, rest);
-  return schema.parse(await res.json()) as z.output<S>;
+  return schema.parse(await res.json());
 }
 
 const numeric = z.union([z.string(), z.number(), z.null()]).transform((v) => (v === null ? 0 : Number(v) || 0));

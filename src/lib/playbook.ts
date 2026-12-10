@@ -87,6 +87,11 @@ function isAnswered(value: AnswerValue | undefined): value is AnswerValue {
   return true;
 }
 
+/** A scalar answer as text; a check object (never expected here) falls back to its note. */
+function answerText(value: AnswerValue | undefined): string {
+  return typeof value === 'object' ? value.note : String(value);
+}
+
 /** Only answered fields, labelled, in definition order; for the timeline. */
 export function summarizeAnswers(def: PlaybookDefinition, answers: Answers): { label: string; value: string }[] {
   const out: { label: string; value: string }[] = [];
@@ -102,11 +107,11 @@ export function summarizeAnswers(def: PlaybookDefinition, answers: Answers): { l
           break;
         }
         case 'choice':
-          out.push({ label: node.label, value: node.options.find((o) => o.value === value)?.label ?? String(value) });
+          out.push({ label: node.label, value: node.options.find((o) => o.value === value)?.label ?? answerText(value) });
           break;
         case 'text':
         case 'number':
-          out.push({ label: node.label, value: `${String(value)}${node.type === 'number' && node.unit ? ` ${node.unit}` : ''}` });
+          out.push({ label: node.label, value: `${answerText(value)}${node.type === 'number' && node.unit ? ` ${node.unit}` : ''}` });
           break;
         case 'objection':
           out.push({ label: `Einwand: ${node.title}`, value: 'behandelt' });
@@ -131,7 +136,7 @@ export function activePath(def: PlaybookDefinition, answers: Answers): string[] 
     let target: string | undefined;
     for (const node of step.nodes) {
       if (node.type !== 'choice') continue;
-      const picked = node.options.find((o: { value: string; goto?: string }) => o.value === answers[node.id]);
+      const picked = node.options.find((o) => o.value === answers[node.id]);
       if (picked?.goto) target = picked.goto;
     }
     target ??= step.next;

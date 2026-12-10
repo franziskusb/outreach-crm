@@ -89,7 +89,7 @@ export function AppointmentDialog({ lead, zone, onCreated }: { lead: Lead; zone:
           <Button variant="outline" onClick={() => setOpen(false)}>
             {t('appt.cancel')}
           </Button>
-          <Button onClick={create} disabled={!startsAt || saving}>
+          <Button onClick={() => void create()} disabled={!startsAt || saving}>
             {t('appt.save')}
           </Button>
         </DialogFooter>

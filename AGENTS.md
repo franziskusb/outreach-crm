@@ -20,8 +20,15 @@ Local cold-call CRM: Next.js App Router, React 19, Drizzle + better-sqlite3, sha
 ## Checks
 
 ```sh
-pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e
+pnpm check       # typecheck, lint (typescript-eslint strictTypeChecked), unit tests with coverage thresholds, audit
+pnpm check:all   # plus build and e2e
 ```
+
+- The pre-push hook runs `pnpm check`; CI (`.github/workflows/ci.yml`) runs `pnpm check`, build and e2e on every push and PR.
+- Lint findings get a real fix, no `eslint-disable` without a one-line reason.
+- Coverage thresholds in `vitest.config.ts` only go up. New logic in `src/lib` or `src/server` comes with unit tests.
+- Audit must stay clean. Prefer an update or an override in `pnpm-workspace.yaml`; an exception goes to `audit.ignore` there with a reason comment and a line in README "Checks".
+- In-place builds while the dev server runs: `NEXT_DIST_DIR=.next-buildcheck pnpm build`, so `.next` of the server on :4600 stays untouched.
 
 UI changes: check 390 and 1280 px in both languages (`tests/e2e/settings.spec.ts` covers the overflow check).
 

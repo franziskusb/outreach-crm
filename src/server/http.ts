@@ -15,11 +15,11 @@ export async function readBody<S extends z.ZodType>(req: Request, schema: S): Pr
   const raw: unknown = await req.json().catch(() => {
     throw new InputError('Ungültiges JSON');
   });
-  return schema.parse(raw) as z.output<S>;
+  return schema.parse(raw);
 }
 
 export function readParams<S extends z.ZodType>(params: unknown, schema: S): z.output<S> {
-  return schema.parse(params) as z.output<S>;
+  return schema.parse(params);
 }
 
 /** Maps domain and validation errors to HTTP codes; everything else is a 500 without internals. */

@@ -194,7 +194,7 @@ function EditorPane({ playbook, me, onSaved }: { playbook: Playbook | null; me: 
               </ul>
             )}
           </div>
-          <Button onClick={save} disabled={!validation.ok || !dirty || saving}>
+          <Button onClick={() => void save()} disabled={!validation.ok || !dirty || saving}>
             {playbook ? t('editor.saveVersion') : t('editor.create')}
           </Button>
         </div>
@@ -208,9 +208,8 @@ function EditorPane({ playbook, me, onSaved }: { playbook: Playbook | null; me: 
               answers={answers}
               onChange={(id, v) =>
                 setAnswers((prev) => {
-                  const next = { ...prev };
-                  if (v === undefined) delete next[id];
-                  else next[id] = v;
+                  const next = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== id));
+                  if (v !== undefined) next[id] = v;
                   return next;
                 })
               }

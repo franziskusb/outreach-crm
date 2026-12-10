@@ -206,7 +206,7 @@ export function SettingsPage() {
         <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
           <div className="mx-auto flex max-w-2xl items-center justify-end gap-3 md:px-4">
             <span className="mr-auto text-sm text-muted-foreground">{dirty ? '' : t('settings.noChanges')}</span>
-            <Button onClick={save} disabled={!dirty || !valid || saving} className="cursor-pointer" data-testid="settings-save">
+            <Button onClick={() => void save()} disabled={!dirty || !valid || saving} className="cursor-pointer" data-testid="settings-save">
               {saving ? t('settings.saving') : t('settings.save')}
             </Button>
           </div>

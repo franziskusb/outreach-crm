@@ -1,17 +1,25 @@
 'use client';
 import {
-  flexRender,
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_equalsString,
+  filterFn_includesString,
   functionalUpdate,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-  type ColumnDef,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_text,
+  tableFeatures,
+  useTable,
   type ColumnFiltersState,
+  type ColumnVisibilityState,
   type SortingState,
-  type Updater,
-  type VisibilityState,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Search, X } from 'lucide-react';
 import { useMemo } from 'react';
@@ -59,9 +67,24 @@ const COLUMN_LABEL: Record<string, MessageKey> = {
   nextContactAt: 'table.column.nextContactAt',
 };
 
-function columns(zone: ZoneMode, n: (v: number) => string): ColumnDef<Lead>[] {
+// Module scope: v9 wants the feature set stable across renders.
+const features = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  rowSortingFeature,
+  rowPaginationFeature,
+  columnVisibilityFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  filterFns: { equalsString: filterFn_equalsString, includesString: filterFn_includesString },
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text, basic: sortFn_basic },
+});
+const helper = createColumnHelper<typeof features, Lead>();
+
+function columns(zone: ZoneMode, n: (v: number) => string) {
   const date = (v: string | null) => (v ? <span className="tabular-nums">{formatDateTime(v, zone)}</span> : <span className="text-muted-foreground">–</span>);
-  return [
+  return helper.columns([
     { id: 'score', accessorKey: 'score', sortUndefined: 'last', cell: (c) => <span className="tabular-nums">{c.row.original.score ?? ''}</span> },
     {
       id: 'name',
@@ -91,7 +114,7 @@ function columns(zone: ZoneMode, n: (v: number) => string): ColumnDef<Lead>[] {
     },
     { id: 'lastCallAt', accessorFn: (l) => l.lastCallAt ?? '', cell: (c) => date(c.row.original.lastCallAt) },
     { id: 'nextContactAt', accessorFn: (l) => l.nextContactAt ?? '', cell: (c) => date(c.row.original.nextContactAt) },
-  ];
+  ]);
 }
 
 const hiddenParse = (raw: string) => raw;
@@ -116,15 +139,15 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
   });
   const globalFilter = params.get('tq') ?? '';
   const pageIndex = Math.max(0, Number(params.get('tp') ?? '1') - 1);
-  const columnVisibility: VisibilityState = Object.fromEntries(hiddenRaw.split(',').filter(Boolean).map((id) => [id, false]));
+  const columnVisibility: ColumnVisibilityState = Object.fromEntries(hiddenRaw.split(',').filter(Boolean).map((id) => [id, false]));
 
-  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table v8 is not React Compiler safe; this app does not use the compiler
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns: cols,
     state: { sorting, columnFilters, globalFilter, columnVisibility, pagination: { pageIndex, pageSize: PAGE_SIZE } },
     globalFilterFn: (row, _id, value) => typeof value === 'string' && matchesSearch(row.original, value),
-    onSortingChange: (u: Updater<SortingState>) => {
+    onSortingChange: (u) => {
       const first = functionalUpdate(u, sorting)[0];
       setParams({ ts: first ? `${first.id}.${first.desc ? 'desc' : 'asc'}` : null, tp: null });
     },
@@ -137,10 +160,6 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
       setHidden(Object.entries(next).filter(([, v]) => !v).map(([k]) => k).join(','));
     },
     sortDescFirst: true,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     autoResetPageIndex: false,
   });
 
@@ -193,7 +212,7 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
               .getAllLeafColumns()
               .filter((c) => c.id !== 'name')
               .map((c) => (
-                <DropdownMenuCheckboxItem key={c.id} checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(v === true)} onSelect={(e) => e.preventDefault()}>
+                <DropdownMenuCheckboxItem key={c.id} checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(v)} onSelect={(e) => e.preventDefault()}>
                   {columnTitle(c.id)}
                 </DropdownMenuCheckboxItem>
               ))}
@@ -243,7 +262,7 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
               <TableRow key={row.id} onClick={() => onOpen(row.original.id)} className="h-12 cursor-pointer" data-lead-id={row.original.id}>
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id} className="px-3 py-1.5">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    <table.FlexRender cell={cell} />
                   </TableCell>
                 ))}
               </TableRow>

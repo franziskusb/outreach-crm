@@ -62,10 +62,11 @@ export async function stubTwilio(page: Page) {
         super();
         stats.devices++;
       }
-      async register() {
+      register() {
         setTimeout(() => this.emit('registered'), 10);
+        return Promise.resolve();
       }
-      async connect() {
+      connect() {
         stats.connects++;
         const call = new FakeCall();
         setTimeout(() => {
@@ -76,7 +77,7 @@ export async function stubTwilio(page: Page) {
           call.state = 'open';
           call.emit('accept');
         }, 120);
-        return call;
+        return Promise.resolve(call);
       }
       updateToken() {}
       destroy() {

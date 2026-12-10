@@ -146,6 +146,10 @@ test('table: sort by header, filter, open lead', async ({ page }) => {
   await expect(page.getByTestId('table-count')).toContainText('1 von 6');
   await page.reload();
   await expect(page.getByTestId('table-count')).toContainText('1 von 6');
+  await table.getByRole('button', { name: 'Spalten' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Bewertungen' }).click();
+  await page.keyboard.press('Escape');
+  await expect(table.getByRole('button', { name: /^Bewertungen/ })).toHaveCount(0);
   await table.locator('tbody tr').first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Krause/);
 });

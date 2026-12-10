@@ -23,7 +23,7 @@ export function translate(lang: Language, key: MessageKey, vars?: Vars): string 
 }
 
 /** Choice in the browser (cookie) > default from settings > browser language > English. */
-export function pickLanguage(input: { cookie?: string | null; setting?: string | null; acceptLanguage?: string | null }): Language {
+export function pickLanguage(input: { cookie?: string | null | undefined; setting?: string | null | undefined; acceptLanguage?: string | null | undefined }): Language {
   if (isLanguage(input.cookie)) return input.cookie;
   if (isLanguage(input.setting)) return input.setting;
   const first = input.acceptLanguage?.split(',')[0]?.trim().slice(0, 2).toLowerCase();

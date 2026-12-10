@@ -54,7 +54,7 @@ const WALL = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/;
 export function wallTimeToUtc(value: string, tz: string | undefined): string | null {
   const m = WALL.exec(value.trim());
   if (!m) return null;
-  const [y, mo, d, h, mi, s] = m.slice(1).map((x) => Number(x ?? 0));
+  const [y, mo, d, h, mi, s] = m.slice(1).map((x: string | undefined) => Number(x ?? 0));
   const guess = Date.UTC(y ?? 0, (mo ?? 1) - 1, d ?? 1, h ?? 0, mi ?? 0, s ?? 0);
   // Two passes settle the offset around DST switches.
   let ts = guess - offsetMinutes(new Date(guess), tz) * 60000;

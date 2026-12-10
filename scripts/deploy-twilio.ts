@@ -51,7 +51,7 @@ function basic(user: string, pass: string) {
 
 type Json = Record<string, unknown>;
 async function call(method: 'GET' | 'POST', url: string, auth: string, body?: URLSearchParams | FormData): Promise<Json> {
-  const res = await fetch(url, { method, headers: { Authorization: auth }, body });
+  const res = await fetch(url, { method, headers: { Authorization: auth }, body: body ?? null });
   if (res.status >= 300) {
     // Status and a short body only; request headers carry the credentials.
     throw new Error(`${method} ${url}: ${res.status} ${(await res.text()).slice(0, 300)}`);

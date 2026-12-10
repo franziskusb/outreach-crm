@@ -121,9 +121,8 @@ function PlaybookSession(props: {
 
   const onChange = (id: string, value: AnswerValue | undefined) => {
     setAnswers((prev) => {
-      const next = { ...prev };
-      if (value === undefined) delete next[id];
-      else next[id] = value;
+      const next = Object.fromEntries(Object.entries(prev).filter(([k]) => k !== id));
+      if (value !== undefined) next[id] = value;
       pending.current = next;
       return next;
     });

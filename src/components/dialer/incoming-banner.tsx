@@ -19,7 +19,7 @@ export function IncomingBanner({ call, onAccept, onDecline }: { call: IncomingCa
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-white/60">{t('call.callback')}</p>
-        <p className="truncate text-sm font-semibold">{call.lead?.name ?? formatPhoneDisplay(normalizePhone(call.from)) ?? call.from}</p>
+        <p className="truncate text-sm font-semibold">{call.lead?.name ?? (formatPhoneDisplay(normalizePhone(call.from)) || call.from)}</p>
       </div>
       <Button size="sm" className="bg-emerald-500 text-white hover:bg-emerald-600" onClick={onAccept}>
         <Phone />

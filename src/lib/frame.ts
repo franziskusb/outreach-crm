@@ -13,7 +13,7 @@ function frameAncestors(csp: string): string[] | null {
 function sourceMatches(source: string, origin: string): boolean {
   if (source === '*') return true;
   const o = new URL(origin);
-  if (source === `${o.protocol}`) return true;
+  if (source === o.protocol) return true;
   const s = source.replace(/\/$/, '');
   if (s === origin.toLowerCase()) return true;
   const hostOnly = s.replace(/^\w+:\/\//, '');

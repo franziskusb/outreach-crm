@@ -164,10 +164,10 @@ export function ResultPanel({ lead, zone, lastCall, onSaved, onAppointment }: Pr
           <p className="mr-auto min-h-5 text-sm text-destructive" role="alert">
             {error}
           </p>
-          <Button variant="outline" onClick={() => save(false)} disabled={saving}>
+          <Button variant="outline" onClick={() => void save(false)} disabled={saving}>
             {t('result.save')}
           </Button>
-          <Button onClick={() => save(true)} disabled={saving}>
+          <Button onClick={() => void save(true)} disabled={saving}>
             {t('result.saveNext')}
           </Button>
         </div>

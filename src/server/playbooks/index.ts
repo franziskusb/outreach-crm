@@ -160,7 +160,7 @@ export function updateRun(db: Db, runId: number, input: UpdateRunInput): Playboo
     .where(eq(playbookRuns.id, runId))
     .returning()
     .get();
-  return toRun(db, updated ?? row);
+  return toRun(db, updated);
 }
 
 /** Answered fields of each run, rendered with the version it was filled with. */

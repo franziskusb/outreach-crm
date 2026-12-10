@@ -89,7 +89,7 @@ test.describe('desktop', () => {
         const title = main.querySelector('#timeline-title');
         const sticky = main.querySelector('[data-testid=lead-detail] > div:nth-child(2)');
         const voicemail = [...(main.querySelector('[data-testid=timeline]')?.children ?? [])].find((li) =>
-          li.textContent?.includes('Sie hatten heute Mittag'),
+          li.textContent.includes('Sie hatten heute Mittag'),
         );
         if (!title || !sticky || !voicemail) throw new Error('timeline not rendered');
         main.scrollTop += title.getBoundingClientRect().top - sticky.getBoundingClientRect().bottom - 20;

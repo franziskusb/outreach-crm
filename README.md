@@ -126,15 +126,23 @@ The UI is German and English (`src/lib/i18n/de.ts`, `en.ts`). The server picks t
 
 To add a string: add the key to `de.ts`, then to `en.ts` (a missing key is a type error), and use `const { t } = useI18n()` → `t('my.key', { n: 3 })` in components, or `tActive()` outside React. `tests/unit/i18n.test.ts` checks that both languages have every key with the same `{placeholders}`.
 
-### Checks
+## Checks
 
 ```sh
-pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm check             # typecheck, lint, unit tests with coverage, pnpm audit (fast, no e2e)
+pnpm check:all         # check, then build and e2e
 pnpm test:e2e          # Playwright on port 4610 against a seeded copy in .e2e/data, Twilio stubbed
-pnpm test:all          # typecheck, lint, unit, e2e
 pnpm screenshots       # 390 and 1280 px screenshots into screenshots/ (gitignored)
 pnpm screenshots:readme  # README images in docs/images from the fictitious demo data (port 4620, .e2e/readme-data)
 ```
+
+- **Lint:** `typescript-eslint` `strictTypeChecked` on top of `eslint-config-next` (`eslint.config.mjs`). Arrow shorthand returning void is allowed (`onClick={() => setOpen(false)}`); numbers and booleans may appear in template strings.
+- **Types:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`.
+- **Coverage:** `pnpm test:coverage` measures `src/lib` and `src/server`. Thresholds in `vitest.config.ts` sit just below the measured values (lines 63, statements 60, functions 54, branches 54 %); raise them when coverage grows.
+- **Audit:** `pnpm audit --audit-level=low` must pass. Fix by updating, or by an override in `pnpm-workspace.yaml` (as done for esbuild under drizzle-kit). If neither works, add the advisory to `audit.ignore` in `pnpm-workspace.yaml` with a comment saying why it does not affect this app (pnpm 12 no longer reads the `pnpm` field in `package.json`). There are no exceptions at the moment.
+- **Git hook:** `pnpm install` installs a pre-push hook (simple-git-hooks, `prepare` script) that runs `pnpm check` and then prints `pnpm outdated` as a warning only. Skip once with `SKIP_SIMPLE_GIT_HOOKS=1 git push`.
+- **CI:** `.github/workflows/ci.yml` runs on push and pull requests: `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`, Playwright e2e on Chromium. No secrets; Twilio stays stubbed. Dependabot (`.github/dependabot.yml`) opens weekly grouped minor and patch updates for npm and updates for GitHub Actions.
+- **Held back majors:** TypeScript 7 (typescript-eslint supports `<6.1`), ESLint 10 (eslint-plugin-react, -import and -jsx-a11y from `eslint-config-next` declare ESLint up to 9).
 
 ## Data and backups
 

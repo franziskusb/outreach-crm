@@ -3,6 +3,10 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.28.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 4600",
     "build": "next build",
@@ -10,19 +14,23 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=api --project=desktop --project=mobile",
     "test:all": "pnpm typecheck && pnpm lint && pnpm test && pnpm test:e2e",
+    "check": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm audit --audit-level=low",
+    "check:all": "pnpm check && pnpm build && pnpm test:e2e",
     "db:generate": "drizzle-kit generate",
     "import": "tsx scripts/import.ts",
     "backup": "tsx scripts/backup.ts",
     "export:sheet": "tsx scripts/export-sheet.ts",
     "deploy:twilio": "tsx scripts/deploy-twilio.ts",
     "screenshots": "playwright test --project=screenshots",
-    "screenshots:readme": "playwright test -c playwright.readme.config.ts && tsx scripts/optimize-png.ts docs/images"
+    "screenshots:readme": "playwright test -c playwright.readme.config.ts && tsx scripts/optimize-png.ts docs/images",
+    "prepare": "simple-git-hooks"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-table": "^8.21.3",
+    "@tanstack/react-table": "^9.3.1",
     "@twilio/voice-sdk": "^2.19.1",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
@@ -35,7 +43,7 @@
     "react": "19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "19.3.1",
-    "recharts": "3.8.0",
+    "recharts": "3.11.3",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
@@ -49,11 +57,17 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.1",
+    "simple-git-hooks": "^2.14.0",
     "tsx": "^4.23.15",
-    "typescript": "5.9.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "simple-git-hooks": {
+    "pre-push": "pnpm check && { pnpm outdated || echo 'Warning: outdated packages above (not blocking).'; }"
   }
 }

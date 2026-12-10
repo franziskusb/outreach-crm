@@ -38,15 +38,15 @@ export class ApiError extends Error {
 async function request<S extends z.ZodType>(schema: S, url: string, init?: { method: string; body?: unknown }) {
   const res = await fetch(url, {
     method: init?.method ?? 'GET',
-    headers: init?.body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+    headers: init?.body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: init?.body === undefined ? null : JSON.stringify(init.body),
   });
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = errorSchema.safeParse(json);
     throw new ApiError(err.success ? err.data.error : `HTTP ${res.status}`, res.status);
   }
-  return schema.parse(json) as z.output<S>;
+  return schema.parse(json);
 }
 
 export const api = {

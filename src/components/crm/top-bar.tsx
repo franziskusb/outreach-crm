@@ -32,11 +32,12 @@ function useBalance(refreshKey: number) {
   const [balance, setBalance] = useState<BalanceResponse | null>(null);
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      api
+    const load = () => {
+      void api
         .balance()
         .then((b) => alive && setBalance(b))
         .catch(() => alive && setBalance(null));
+    };
     // After a hangup Twilio needs a few seconds to bill the call.
     const first = setTimeout(load, refreshKey ? 5000 : 0);
     const every = setInterval(load, 5 * 60_000);
@@ -145,7 +146,7 @@ export function TopBar({ view, onView, status, callsEnded, onSynced }: Props) {
               size="icon-sm"
               variant="ghost"
               className="text-white/80 hover:bg-white/10 hover:text-white"
-              onClick={sync}
+              onClick={() => void sync()}
               disabled={syncing}
               aria-label={t('sync.button')}
             >
