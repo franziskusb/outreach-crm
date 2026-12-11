@@ -90,9 +90,11 @@ export function leadTimeline(db: Db, leadId: number, callsDir: string = paths.ca
       type: 'appointment',
       key: `appt-${ap.id}`,
       at: ap.createdAt,
+      id: ap.id,
       kind: ap.kind,
       startsAt: ap.startsAt,
       note: ap.note,
+      outcome: ap.outcome,
     });
   }
   return items.sort((a, b) => b.at.localeCompare(a.at));

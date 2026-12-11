@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import type { AppointmentInput, Lead, SaveResultInput, UpdateLeadInput } from '@/lib/api';
+import type { AppointmentInput, AppointmentOutcomeInput, Lead, SaveResultInput, UpdateLeadInput } from '@/lib/api';
 import { validateStageChange, type Stage } from '@/lib/domain';
 import { nowIso } from '@/lib/time';
 import type { Db } from './db/client';
@@ -148,6 +148,17 @@ export function addAppointment(db: Db, id: number, input: AppointmentInput): Lea
   requireLead(db, id);
   db.insert(appointments).values({ leadId: id, kind: input.kind, startsAt: input.startsAt, note: input.note }).run();
   return getLead(db, id);
+}
+
+export function setAppointmentOutcome(db: Db, id: number, input: AppointmentOutcomeInput) {
+  const [row] = db
+    .update(appointments)
+    .set({ outcome: input.outcome, updatedAt: nowIso() })
+    .where(eq(appointments.id, id))
+    .returning()
+    .all();
+  if (!row) throw new NotFoundError(`Termin ${id} nicht gefunden`);
+  return { id: row.id, leadId: row.leadId, kind: row.kind, startsAt: row.startsAt, outcome: row.outcome, updatedAt: row.updatedAt };
 }
 
 export function findLeadByPhone(db: Db, e164: string): LeadRow | undefined {

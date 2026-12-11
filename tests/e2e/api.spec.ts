@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { leadResponse, leadsResponse, playbookRunResponse, playbooksResponse, statsResponse, timelineResponse } from '../../src/lib/api';
+import { appointmentResponse, leadResponse, leadsResponse, playbookRunResponse, playbooksResponse, statsResponse, timelineResponse } from '../../src/lib/api';
 
 async function leadId(request: import('@playwright/test').APIRequestContext, placeId: string) {
   const { leads } = leadsResponse.parse(await (await request.get('/api/leads')).json());
@@ -78,6 +78,27 @@ test('computes stats', async ({ request }) => {
   const stats = statsResponse.parse(await (await request.get('/api/stats')).json());
   expect(stats.totals.calls).toBeGreaterThanOrEqual(13);
   expect(stats.funnel.find((f) => f.stage === 'qualifiziert')?.count).toBe(1);
+  expect(stats.sales).toMatchObject({ settingsBooked: 2, settingsHeld: 0, showRate: null, closeRate: null });
+});
+
+test('validates and stores appointment outcomes', async ({ request }) => {
+  const id = await leadId(request, 'P5');
+  const { items } = timelineResponse.parse(await (await request.get(`/api/leads/${id}/timeline`)).json());
+  const appt = items.find((i) => i.type === 'appointment');
+  if (appt?.type !== 'appointment') throw new Error('P5 without appointment');
+  expect(appt.outcome).toBeNull();
+  const url = `/api/appointments/${appt.id}`;
+  for (const data of [{ outcome: 'held' }, {}, { outcome: '' }]) {
+    expect((await request.patch(url, { data })).status(), JSON.stringify(data)).toBe(400);
+  }
+  expect((await request.patch('/api/appointments/99999', { data: { outcome: 'stattgefunden' } })).status()).toBe(404);
+  expect((await request.patch('/api/appointments/abc', { data: { outcome: 'stattgefunden' } })).status()).toBe(400);
+  const ok = await request.patch(url, { data: { outcome: 'verschoben' } });
+  expect(ok.status()).toBe(200);
+  expect(appointmentResponse.parse(await ok.json()).appointment).toMatchObject({ id: appt.id, outcome: 'verschoben' });
+  // Cleared again so the UI spec starts without outcomes.
+  const cleared = await request.patch(url, { data: { outcome: null } });
+  expect(appointmentResponse.parse(await cleared.json()).appointment.outcome).toBeNull();
 });
 
 test('never hands out a Twilio token in e2e', async ({ request }) => {

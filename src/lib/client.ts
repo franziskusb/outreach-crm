@@ -1,6 +1,7 @@
 // Typed fetch helpers for the browser. Every response is validated against the shared schema.
 import type { z } from 'zod';
 import {
+  appointmentResponse,
   balanceResponse,
   errorSchema,
   frameCheckResponse,
@@ -16,6 +17,7 @@ import {
   timelineResponse,
   tokenResponse,
   type AppointmentInput,
+  type AppointmentOutcomeInput,
   type CallmapInput,
   type CreateRunInput,
   type PlaybookInput,
@@ -58,6 +60,8 @@ export const api = {
   addNote: (id: number, body: NoteInput) => request(okSchema, `/api/leads/${id}/notes`, { method: 'POST', body }),
   addAppointment: (id: number, body: AppointmentInput) =>
     request(leadResponse, `/api/leads/${id}/appointments`, { method: 'POST', body }),
+  setAppointmentOutcome: (id: number, body: AppointmentOutcomeInput) =>
+    request(appointmentResponse, `/api/appointments/${id}`, { method: 'PATCH', body }),
   timeline: (id: number) => request(timelineResponse, `/api/leads/${id}/timeline`),
   callmap: (body: CallmapInput) => request(okSchema, '/api/callmap', { method: 'POST', body }),
   token: () => request(tokenResponse, '/api/token'),

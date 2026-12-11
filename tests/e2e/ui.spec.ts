@@ -166,6 +166,25 @@ test('stats: charts render', async ({ page }) => {
   for (const t of await ticks.all()) expect(await t.locator('tspan').count(), await t.textContent() ?? '').toBe(1);
 });
 
+test('appointment outcome feeds the show rate in the stats', async ({ page }) => {
+  await page.goto('/?view=stats');
+  const funnel = page.getByTestId('sales-funnel');
+  await expect(funnel).toContainText('Erscheinungsrate');
+  await expect(funnel).toContainText('Abschlussquote–');
+
+  await page.goto('/?f=all');
+  await row(page, /Sonnenschein/).click();
+  const outcome = page.getByTestId('timeline').getByRole('group', { name: 'Ergebnis des Termins' });
+  await outcome.getByRole('button', { name: 'Nicht erschienen' }).click();
+  await expect(page.getByTestId('timeline').locator('li[data-muted]')).toHaveCount(1);
+  await outcome.getByRole('button', { name: 'Stattgefunden' }).click();
+  await expect(outcome.getByRole('button', { name: 'Stattgefunden' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('timeline').locator('li[data-muted]')).toHaveCount(0);
+
+  await page.goto('/?view=stats');
+  await expect(funnel).toContainText(/Erscheinungsrate100\s%/);
+});
+
 test('playbook editor validates and previews', async ({ page }) => {
   await page.goto('/playbooks');
   await expect(page.getByTestId('playbook-validation')).toContainText('Gültig');

@@ -17,6 +17,10 @@ Local cold-call CRM: Next.js App Router, React 19, Drizzle + better-sqlite3, sha
 - UI strings: add the key to `src/lib/i18n/de.ts` and `en.ts`, then `const { t } = useI18n()`. No hardcoded UI text.
 - Non-secret settings: add the field to `settingsSchema` (`src/lib/settings.ts`), its env var in `src/server/settings.ts` and `.env.example`, and a field on the settings page. Read it with `getSettings(db)`, not `config`.
 
+## Sales funnel
+
+The Analytics funnel (`salesFunnel` in `src/server/stats.ts`) follows the course: cold call, first meeting (appointment kind `setting`), consultation (`closing`), sale (stage change to `verkauft`). Show rate needs appointment outcomes (`appointments.outcome`, set from the timeline); rates are `null` when their denominator is 0 and the UI shows "–". README "Domain" has the exact formulas.
+
 ## Checks
 
 ```sh

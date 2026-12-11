@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
-import type { Disposition, Outcome, Stage } from '../../../src/lib/domain';
+import type { AppointmentOutcome, Disposition, Outcome, Stage } from '../../../src/lib/domain';
 import { formatPhoneDisplay, normalizePhone } from '../../../src/lib/phone';
 import type { Answers } from '../../../src/lib/playbook';
 import { GERMANY_TZ, toIsoUtc, wallTimeToUtc } from '../../../src/lib/time';
@@ -141,20 +141,23 @@ const nextContact: [string, number, string][] = [
 ];
 for (const [key, ago, time] of nextContact) db.update(leads).set({ nextContactAt: at(ago, time) }).where(eq(leads.id, id(key))).run();
 
-// Appointments: when they were set (stats) and when they take place (list).
-const appts: [string, 'setting' | 'closing' | 'closing2', number, string, number, string][] = [
-  ['lichtraum', 'setting', 2, '11:20', -1, '14:00'],
-  ['gruenform', 'setting', 6, '10:05', 4, '15:00'],
-  ['stufenwerk', 'setting', 9, '13:40', 7, '10:00'],
-  ['stufenwerk', 'closing', 4, '11:10', -3, '11:00'],
-  ['waermewerk', 'setting', 13, '09:25', 11, '16:00'],
-  ['waermewerk', 'closing', 9, '16:20', 6, '10:00'],
-  ['stahlform', 'setting', 11, '14:15', 9, '09:00'],
-  ['adler', 'setting', 7, '15:50', 5, '13:00'],
-  ['sommer', 'setting', 5, '10:35', 3, '17:00'],
+// Appointments: when they were set (stats), when they take place (list) and what happened (sales funnel).
+const appts: [string, 'setting' | 'closing' | 'closing2', number, string, number, string, AppointmentOutcome | null][] = [
+  ['lichtraum', 'setting', 2, '11:20', -1, '14:00', null],
+  ['gruenform', 'setting', 6, '10:05', 4, '15:00', 'stattgefunden'],
+  ['stufenwerk', 'setting', 9, '13:40', 7, '10:00', 'stattgefunden'],
+  ['stufenwerk', 'closing', 4, '11:10', -3, '11:00', null],
+  ['waermewerk', 'setting', 13, '09:25', 11, '16:00', 'stattgefunden'],
+  ['waermewerk', 'closing', 9, '16:20', 6, '10:00', 'stattgefunden'],
+  ['stahlform', 'setting', 11, '14:15', 9, '09:00', 'stattgefunden'],
+  ['stahlform', 'closing', 8, '17:05', 5, '14:00', 'stattgefunden'],
+  ['adler', 'setting', 7, '15:50', 5, '13:00', 'nicht_erschienen'],
+  ['sommer', 'setting', 5, '10:35', 3, '17:00', 'verschoben'],
 ];
-for (const [key, kind, setAgo, setTime, ago, time] of appts) {
-  db.insert(appointments).values({ leadId: id(key), kind, startsAt: at(ago, time), createdAt: at(setAgo, setTime) }).run();
+for (const [key, kind, setAgo, setTime, ago, time, outcome] of appts) {
+  db.insert(appointments)
+    .values({ leadId: id(key), kind, startsAt: at(ago, time), createdAt: at(setAgo, setTime), outcome, updatedAt: outcome ? at(ago, '18:00') : null })
+    .run();
 }
 
 // Background calling volume for the stats view: three weeks, slowly ramping up.

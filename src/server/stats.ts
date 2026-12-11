@@ -1,9 +1,9 @@
-import { and, eq, gte } from 'drizzle-orm';
+import { and, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { StatsResponse } from '@/lib/api';
 import { DISPOSITIONS, OUTCOMES, STAGES } from '@/lib/domain';
 import { GERMANY_TZ, toIsoUtc } from '@/lib/time';
 import type { Db } from './db/client';
-import { appointments, calls, leads } from './db/schema';
+import { activities, appointments, calls, leads } from './db/schema';
 
 const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: GERMANY_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 const germanDay = (iso: string) => dayFmt.format(new Date(iso));
@@ -18,6 +18,66 @@ const emptyDay = (day: string): DayCounts => ({
   aufgelegt: 0,
   offen: 0,
 });
+
+/** Share of `n` in `d`; null when there is nothing to divide by, so the UI shows "–" instead of 0 %. */
+export function ratio(n: number, d: number): number | null {
+  return d > 0 ? n / d : null;
+}
+
+/**
+ * Sales funnel since `since`: bookings count by creation time, outcomes by meeting time,
+ * sales by the stage change to "verkauft". Only the first consultation ("closing") counts as one.
+ */
+function salesFunnel(db: Db, since: string, calls: number, decisionMakers: number): StatsResponse['sales'] {
+  const realSince = (col: typeof appointments.createdAt | typeof appointments.startsAt) => and(eq(leads.isTest, false), gte(col, since));
+  const booked = db
+    .select({ kind: appointments.kind })
+    .from(appointments)
+    .innerJoin(leads, eq(appointments.leadId, leads.id))
+    .where(and(realSince(appointments.createdAt), inArray(appointments.kind, ['setting', 'closing'])))
+    .all();
+  const met = db
+    .select({ kind: appointments.kind, outcome: appointments.outcome })
+    .from(appointments)
+    .innerJoin(leads, eq(appointments.leadId, leads.id))
+    .where(and(realSince(appointments.startsAt), inArray(appointments.kind, ['setting', 'closing'])))
+    .all();
+  const soldRow = db
+    .select({ n: sql<number>`count(distinct ${activities.leadId})` })
+    .from(activities)
+    .innerJoin(leads, eq(activities.leadId, leads.id))
+    .where(
+      and(
+        eq(activities.type, 'stage_change'),
+        sql`json_extract(${activities.meta}, '$.to') = 'verkauft'`,
+        eq(leads.isTest, false),
+        gte(activities.createdAt, since),
+      ),
+    )
+    .get();
+  const countMet = (kind: 'setting' | 'closing', outcome: 'stattgefunden' | 'nicht_erschienen') =>
+    met.filter((m) => m.kind === kind && m.outcome === outcome).length;
+  const settingsBooked = booked.filter((b) => b.kind === 'setting').length;
+  const closingsBooked = booked.length - settingsBooked;
+  const settingsHeld = countMet('setting', 'stattgefunden');
+  const settingsNoShow = countMet('setting', 'nicht_erschienen');
+  const closingsHeld = countMet('closing', 'stattgefunden');
+  const sold = soldRow?.n ?? 0;
+  return {
+    calls,
+    decisionMakers,
+    reachRate: ratio(decisionMakers, calls),
+    settingsBooked,
+    settingsHeld,
+    settingsNoShow,
+    showRate: ratio(settingsHeld, settingsHeld + settingsNoShow),
+    closingsBooked,
+    schedulingRate: ratio(closingsBooked, settingsHeld),
+    closingsHeld,
+    sold,
+    closeRate: ratio(sold, closingsHeld),
+  };
+}
 
 /** Outbound calling stats of the last `days` days, test lead excluded, days in Germany time. */
 export function computeStats(db: Db, days = 30): StatsResponse {
@@ -64,6 +124,7 @@ export function computeStats(db: Db, days = 30): StatsResponse {
   for (const l of db.select({ stage: leads.stage }).from(leads).where(eq(leads.isTest, false)).all()) {
     stageCounts.set(l.stage, (stageCounts.get(l.stage) ?? 0) + 1);
   }
+  const decisionMakers = daily.reduce((s, d) => s + d.decisionMakers, 0);
   return {
     callsPerDay,
     dispositions: DISPOSITIONS.map((d) => ({ disposition: d, count: dispositionCounts.get(d) ?? 0 })),
@@ -71,8 +132,9 @@ export function computeStats(db: Db, days = 30): StatsResponse {
     daily,
     totals: {
       calls: rows.length,
-      decisionMakers: daily.reduce((s, d) => s + d.decisionMakers, 0),
+      decisionMakers,
       settings: settingRows.length,
     },
+    sales: salesFunnel(db, since, rows.length, decisionMakers),
   };
 }

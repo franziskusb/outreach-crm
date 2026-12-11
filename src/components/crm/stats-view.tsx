@@ -47,6 +47,79 @@ function Kpi({ label, value }: { label: string; value: string }) {
   );
 }
 
+type Step = { title: string; rate: { label: string; value: number | null; hint?: string }; counts: { label: string; value: number }[] };
+
+/** Course funnel: one column per step, headline rate on top, the counts it is built from below. */
+function SalesFunnel({ sales }: { sales: StatsResponse['sales'] }) {
+  const { t, n, locale } = useI18n();
+  const rate = (v: number | null) => (v === null ? '–' : percent(v, locale));
+  const steps: Step[] = [
+    {
+      title: t('stats.step.calls'),
+      rate: { label: t('stats.reachRate'), value: sales.reachRate },
+      counts: [
+        { label: t('stats.dials'), value: sales.calls },
+        { label: t('stats.decisionMakers'), value: sales.decisionMakers },
+      ],
+    },
+    {
+      title: t('stats.step.settings'),
+      rate: { label: t('stats.showRate'), value: sales.showRate, hint: t('stats.showTarget') },
+      counts: [
+        { label: t('stats.booked'), value: sales.settingsBooked },
+        { label: t('stats.held'), value: sales.settingsHeld },
+        { label: t('stats.noShow'), value: sales.settingsNoShow },
+      ],
+    },
+    {
+      title: t('stats.step.scheduling'),
+      rate: { label: t('stats.schedulingRate'), value: sales.schedulingRate },
+      counts: [
+        { label: t('stats.closingsBooked'), value: sales.closingsBooked },
+        { label: t('stats.settingsHeld'), value: sales.settingsHeld },
+      ],
+    },
+    {
+      title: t('stats.step.closing'),
+      rate: { label: t('stats.closeRate'), value: sales.closeRate },
+      counts: [
+        { label: t('stats.closingsHeld'), value: sales.closingsHeld },
+        { label: t('stats.sold'), value: sales.sold },
+      ],
+    },
+  ];
+  return (
+    <Card className="gap-4" data-testid="sales-funnel">
+      <CardHeader>
+        <CardTitle className="text-sm">{t('stats.sales')}</CardTitle>
+        <CardDescription>{t('stats.salesHint')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.title} className="min-w-0 border-t pt-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-4 lg:first:border-l-0 lg:first:pl-0">
+              <p className="text-xs font-medium text-muted-foreground">
+                <span className="tabular-nums">{i + 1}.</span> {s.title}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">{s.rate.label}</p>
+              <p className="text-2xl font-semibold tabular-nums">{rate(s.rate.value)}</p>
+              {s.rate.hint && <p className="text-xs text-muted-foreground">{s.rate.hint}</p>}
+              <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                {s.counts.map((c) => (
+                  <div key={c.label} className="contents">
+                    <dt className="min-w-0 text-muted-foreground">{c.label}</dt>
+                    <dd className="text-right font-medium tabular-nums">{n(c.value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 function ChartCard({ title, description, children, empty }: { title: string; description: string; children: React.ReactNode; empty: boolean }) {
   const { t } = useI18n();
   return (
@@ -100,7 +173,7 @@ export function StatsView() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto" data-testid="stats">
-      <div className="mx-auto grid max-w-6xl gap-4 p-4 md:p-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-4 p-4 md:p-6">
         <div>
           <h1 className="text-lg font-semibold">{t('stats.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('stats.subtitle')}</p>
@@ -111,7 +184,8 @@ export function StatsView() {
           <Kpi label={t('stats.rate')} value={totals.calls ? pct(totals.decisionMakers / totals.calls) : '–'} />
           <Kpi label={t('stats.settings')} value={n(totals.settings)} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <SalesFunnel sales={stats.sales} />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ChartCard title={t('stats.callsPerDay')} description={t('stats.callsPerDayHint')} empty={noCalls}>
             <ChartContainer config={configs.outcome} className="h-64 w-full">
               <BarChart data={stats.callsPerDay} accessibilityLayer>

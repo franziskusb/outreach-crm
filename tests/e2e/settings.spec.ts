@@ -79,6 +79,12 @@ for (const width of [390, 1280]) {
         await page.waitForLoadState('networkidle');
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, url).toBeLessThanOrEqual(0);
+        if (url === '/?view=stats') {
+          // The stats view scrolls in its own container, so the page check above cannot see its overflow.
+          await expect(page.getByTestId('sales-funnel')).toBeVisible();
+          const inner = await page.getByTestId('stats').evaluate((el) => el.scrollWidth - el.clientWidth);
+          expect(inner, 'stats container').toBeLessThanOrEqual(0);
+        }
         if (url === '/?f=all') await expectQuickFiltersFit(page.getByTestId('quick-filters'));
         await page.screenshot({ path: `test-results/layout/${width}-${lang}-${url.replace(/\W+/g, '_')}.png` });
       }

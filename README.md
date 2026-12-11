@@ -16,7 +16,7 @@ All data in these pictures is fictitious (demo businesses, `*.example` domains, 
 *The history: calls with recording and transcript, playbook answers, a busy call, a voicemail, notes and stage changes.*
 
 ![Analytics view in English](docs/images/stats-en.png)
-*Analytics, here in English: calls per day by outcome, conversation results, pipeline and decision maker rate.*
+*Analytics, here in English: sales funnel, calls per day by outcome, conversation results, pipeline and decision maker rate.*
 
 <img src="docs/images/mobile-detail.png" alt="Lead detail on a phone" width="300">
 
@@ -67,7 +67,8 @@ Twilio
 
 - **Stages:** Opening (`recherchiert`, `geprueft`, `in_bearbeitung`, `ungeeignet`, `sperrliste`) and sales (`setting_termin`, `follow_up`, `qualifiziert`). `in_bearbeitung` needs a next contact, `ungeeignet` a reason. Every change is logged as a timeline activity. Stage ids are German data keys; their labels come from the dictionaries.
 - **Dispositions** per call: not reached, gatekeeper, decision maker. **Outcomes** come from Twilio (`Calls?ParentCallSid`, cached).
-- **Appointments:** setting, closing, closing 2.
+- **Appointments:** setting, closing, closing 2. Each one in the timeline can be marked `stattgefunden`, `nicht_erschienen` (shown muted) or `verschoben`; clicking the active choice clears it (`PATCH /api/appointments/:id`).
+- **Sales funnel** (Analytics, last 30 days): cold calls and decision makers reached (reach rate), first meetings (setting) booked and held, show rate = held / (held + no-show) with a target of 80 %, scheduling rate = consultations (closing) booked / first meetings held, close rate = sold / consultations held. Bookings count by creation date, outcomes by meeting date, sales by the stage change to `verkauft`. Rescheduled and unmarked meetings stay out of the rates, closing 2 is not a new consultation, and a rate without a denominator shows "–".
 - **Playbooks:** versioned JSON definitions (steps with `say`, `check`, `choice` with `goto`, `text`, `number`, `objection`), validated by zod (`src/lib/playbook.ts`). Saving creates a new version; a run keeps the version it was filled with. Three German example playbooks (`src/server/playbooks/seed/`) are inserted at startup and refreshed only while unedited. Placeholders: `{{lead.name}}`, `{{lead.owner}}`, `{{me.name}}`. Bracketed slots such as `[Kurzes Referenzbeispiel]` are meant to be filled in.
 - **Test lead:** when a test phone is set (settings page or `TEST_LEAD_PHONE`), a lead for calling yourself is pinned to the top of the list. It is never exported and never counted in the stats.
 

@@ -1,9 +1,13 @@
 'use client';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import { ArrowRightLeft, CalendarDays, ChevronRight, ListChecks, PhoneIncoming, PhoneOutgoing, StickyNote, Voicemail } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AudioPlayer } from './audio-player';
 import type { PlaybookSummary, RecordingItem, TimelineItem } from '@/lib/api';
+import { api } from '@/lib/client';
+import { APPOINTMENT_OUTCOMES, type AppointmentOutcome } from '@/lib/domain';
 import { formatDateTime, formatDuration, zoneLabel, type ZoneMode } from '@/lib/time';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -70,6 +74,43 @@ function PlaybookAnswers({ summary, showName }: { summary: PlaybookSummary; show
   );
 }
 
+/** Compact segmented control; clicking the active choice clears it again. */
+function AppointmentOutcomeControl({ id, value, onChanged }: { id: number; value: AppointmentOutcome | null; onChanged: () => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const choose = (outcome: AppointmentOutcome) => {
+    setBusy(true);
+    api
+      .setAppointmentOutcome(id, { outcome: outcome === value ? null : outcome })
+      .then(onChanged)
+      .catch(() => toast.error(t('appt.outcomeFailed')))
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+  return (
+    <div role="group" aria-label={t('appt.outcomeLabel')} className="mt-1.5 inline-flex flex-wrap gap-1" data-testid="appointment-outcome">
+      {APPOINTMENT_OUTCOMES.map((o) => (
+        <button
+          key={o}
+          type="button"
+          aria-pressed={value === o}
+          disabled={busy}
+          onClick={() => {
+            choose(o);
+          }}
+          className={cn(
+            'h-6 cursor-pointer rounded-md border px-2 text-xs font-medium transition-colors disabled:cursor-wait',
+            value === o ? 'border-primary bg-primary text-primary-foreground' : 'bg-background text-muted-foreground hover:bg-muted hover:text-foreground',
+          )}
+        >
+          {t(`appt.outcome.${o}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function callTitle(item: Extract<TimelineItem, { type: 'call' }>): { icon: typeof PhoneOutgoing; title: MessageKey } {
   const kind = item.recordings[0]?.kind;
   if (kind === 'mailbox') return { icon: Voicemail, title: 'recording.mailbox' };
@@ -77,17 +118,18 @@ function callTitle(item: Extract<TimelineItem, { type: 'call' }>): { icon: typeo
   return { icon: PhoneOutgoing, title: 'recording.anruf' };
 }
 
-function Row({ icon: Icon, tone, title, meta, at, zone, children }: {
+function Row({ icon: Icon, tone, title, meta, at, zone, muted = false, children }: {
   icon: typeof PhoneOutgoing;
   tone: string;
   title: string;
   meta: string[];
   at: string;
   zone: ZoneMode;
+  muted?: boolean;
   children?: React.ReactNode;
 }) {
   return (
-    <li className="relative grid grid-cols-[28px_1fr] gap-3 pb-5 last:pb-0">
+    <li className={cn('relative grid grid-cols-[28px_1fr] gap-3 pb-5 last:pb-0', muted && 'opacity-60')} data-muted={muted || undefined}>
       <span className="absolute top-8 bottom-0 left-[13px] w-px bg-border" aria-hidden />
       <span className={cn('z-10 flex size-7 items-center justify-center rounded-full', tone)}>
         <Icon className="size-3.5" />
@@ -108,7 +150,7 @@ function Row({ icon: Icon, tone, title, meta, at, zone, children }: {
   );
 }
 
-export function Timeline({ items, zone }: { items: TimelineItem[] | null; zone: ZoneMode }) {
+export function Timeline({ items, zone, onChanged }: { items: TimelineItem[] | null; zone: ZoneMode; onChanged: () => void }) {
   const { t } = useI18n();
   if (items === null) {
     return (
@@ -176,17 +218,20 @@ export function Timeline({ items, zone }: { items: TimelineItem[] | null; zone: 
             </Row>
           );
         }
+        const noShow = item.outcome === 'nicht_erschienen';
         return (
           <Row
             key={item.key}
             icon={CalendarDays}
-            tone="bg-emerald-100 text-emerald-800"
+            tone={noShow ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-800'}
             title={t('appt.timelineTitle', { kind: t(`appointmentKind.${item.kind}`) })}
             meta={[`${formatDateTime(item.startsAt, zone)} ${zoneLabel(zone)}`]}
             at={item.at}
             zone={zone}
+            muted={noShow}
           >
             {item.note && <p className="mt-1 text-sm">{item.note}</p>}
+            <AppointmentOutcomeControl id={item.id} value={item.outcome} onChanged={onChanged} />
           </Row>
         );
       })}

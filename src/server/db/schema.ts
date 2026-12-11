@@ -4,6 +4,7 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-or
 import {
   ACTIVITY_TYPES,
   APPOINTMENT_KINDS,
+  APPOINTMENT_OUTCOMES,
   DIRECTIONS,
   DISPOSITIONS,
   OUTCOMES,
@@ -114,7 +115,10 @@ export const appointments = sqliteTable(
     kind: text('kind', { enum: APPOINTMENT_KINDS }).notNull(),
     startsAt: text('starts_at').notNull(),
     note: text('note'),
+    outcome: text('outcome', { enum: APPOINTMENT_OUTCOMES }),
     createdAt: text('created_at').notNull().default(now),
+    // Nullable without default: SQLite cannot add a column with a non-constant default.
+    updatedAt: text('updated_at'),
   },
   (t) => [index('appointments_starts_idx').on(t.startsAt)],
 );

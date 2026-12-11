@@ -50,6 +50,10 @@ export type RecordingKind = (typeof RECORDING_KINDS)[number];
 export const APPOINTMENT_KINDS = ['setting', 'closing', 'closing2'] as const;
 export type AppointmentKind = (typeof APPOINTMENT_KINDS)[number];
 
+/** What happened to an appointment; null until marked. */
+export const APPOINTMENT_OUTCOMES = ['stattgefunden', 'nicht_erschienen', 'verschoben'] as const;
+export type AppointmentOutcome = (typeof APPOINTMENT_OUTCOMES)[number];
+
 export const ACTIVITY_TYPES = ['note', 'stage_change', 'appointment'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 

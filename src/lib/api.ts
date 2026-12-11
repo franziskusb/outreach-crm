@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import {
   APPOINTMENT_KINDS,
+  APPOINTMENT_OUTCOMES,
   DIRECTIONS,
   DISPOSITIONS,
   OUTCOMES,
@@ -85,9 +86,11 @@ export const timelineItemSchema = z.discriminatedUnion('type', [
     type: z.literal('appointment'),
     key: z.string(),
     at: z.string(),
+    id: z.number().int(),
     kind: z.enum(APPOINTMENT_KINDS),
     startsAt: z.string(),
     note: z.string().nullable(),
+    outcome: z.enum(APPOINTMENT_OUTCOMES).nullable(),
   }),
 ]);
 export type TimelineItem = z.infer<typeof timelineItemSchema>;
@@ -120,6 +123,21 @@ export const appointmentInput = z.object({
   note: z.string().max(2000).nullable(),
 });
 export type AppointmentInput = z.infer<typeof appointmentInput>;
+
+export const appointmentIdParams = z.object({ id });
+/** null clears the outcome again. */
+export const appointmentOutcomeInput = z.object({ outcome: z.enum(APPOINTMENT_OUTCOMES).nullable() });
+export type AppointmentOutcomeInput = z.infer<typeof appointmentOutcomeInput>;
+export const appointmentResponse = z.object({
+  appointment: z.object({
+    id: z.number().int(),
+    leadId: z.number().int(),
+    kind: z.enum(APPOINTMENT_KINDS),
+    startsAt: z.string(),
+    outcome: z.enum(APPOINTMENT_OUTCOMES).nullable(),
+    updatedAt: z.string().nullable(),
+  }),
+});
 
 export const callmapInput = z.object({
   callSid: z.string().startsWith('CA'),
@@ -181,6 +199,21 @@ export const statsResponse = z.object({
     }),
   ),
   totals: z.object({ calls: z.number().int(), decisionMakers: z.number().int(), settings: z.number().int() }),
+  /** Course funnel: cold call, first meeting (setting), consultation (closing), sale. Rates are null without a denominator. */
+  sales: z.object({
+    calls: count,
+    decisionMakers: count,
+    reachRate: z.number().nullable(),
+    settingsBooked: count,
+    settingsHeld: count,
+    settingsNoShow: count,
+    showRate: z.number().nullable(),
+    closingsBooked: count,
+    schedulingRate: z.number().nullable(),
+    closingsHeld: count,
+    sold: count,
+    closeRate: z.number().nullable(),
+  }),
 });
 export type StatsResponse = z.infer<typeof statsResponse>;
 

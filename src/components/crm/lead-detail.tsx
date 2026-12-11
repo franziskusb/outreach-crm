@@ -174,7 +174,7 @@ export function LeadDetail({ lead, zone, dialer, timeline, onReloadTimeline, onL
             {t('detail.add')}
           </Button>
         </form>
-        <Timeline items={timeline} zone={zone} />
+        <Timeline items={timeline} zone={zone} onChanged={onReloadTimeline} />
       </section>
     </article>
   );
