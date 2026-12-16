@@ -26,6 +26,28 @@ test('list: search, stage filter and due filter', async ({ page }) => {
   await expect(row(page, /Lindner/)).toContainText('Fällig');
 });
 
+test('top bar shows the time in Germany and follows the clock', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-14T11:40:30Z') });
+  await page.goto('/');
+  await expect(page.getByTestId('german-time')).toContainText('12:40');
+  await page.clock.runFor(31_000);
+  await expect(page.getByTestId('german-time')).toContainText('12:41');
+});
+
+test('open now: list chip and table filter', async ({ page }) => {
+  await page.goto('/?f=all');
+  const rows = page.getByTestId('lead-list').getByRole('option');
+  await expect(rows.nth(1)).toBeVisible();
+  await expect(page.getByTestId('open-dot')).toHaveCount(1);
+  await expect(row(page, /Lindner/).getByTestId('open-dot')).toBeVisible();
+  await page.getByRole('button', { name: /^Jetzt geöffnet/ }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.first().click();
+  await expect(page.getByTestId('opening-status')).toHaveText('geöffnet');
+  await page.goto('/?view=table&t_open=closed');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+});
+
 test('detail: timeline with audio, transcript, notes and stage change', async ({ page }) => {
   await page.goto('/?f=all');
   await row(page, /Testanruf/).click();
@@ -84,7 +106,7 @@ test('website preview: desktop, mobile and blocked fallback', async ({ page }) =
   await page.goto('/?f=all');
   await row(page, /Seeblick/).click();
   const preview = page.getByTestId('preview');
-  const frame = preview.locator('iframe');
+  const frame = preview.locator('iframe:visible');
   await expect(frame).toHaveAttribute('src', 'https://pool-example.test/');
   await expect(frame).toHaveCSS('width', '1280px');
   await preview.getByRole('tab', { name: 'Mobil' }).click();
@@ -92,6 +114,23 @@ test('website preview: desktop, mobile and blocked fallback', async ({ page }) =
   await row(page, /Ahorn/).click();
   await expect(preview).toContainText('Vorschau nicht möglich');
   await expect(preview.getByRole('link', { name: 'In neuem Tab öffnen' })).toHaveAttribute('href', 'https://blocked-example.test/');
+});
+
+test('switching leads keeps visited websites loaded', async ({ page }) => {
+  let loads = 0;
+  page.on('request', (r) => {
+    if (r.url() === 'https://pool-example.test/') loads += 1;
+  });
+  await page.goto('/?f=all');
+  const frame = page.getByTestId('preview').locator('iframe:visible');
+  await row(page, /Seeblick/).click();
+  await expect(frame).toHaveAttribute('src', 'https://pool-example.test/');
+  await row(page, /Ahorn/).click();
+  await expect(page.getByTestId('preview')).toContainText('Vorschau nicht möglich');
+  await row(page, /Seeblick/).click();
+  await expect(frame).toHaveAttribute('src', 'https://pool-example.test/');
+  await page.waitForTimeout(500);
+  expect(loads).toBe(1);
 });
 
 test('call with stubbed Twilio, then the after-call panel', async ({ page }) => {
@@ -146,6 +185,8 @@ test('table: sort by header, filter, open lead', async ({ page }) => {
   await expect(page.getByTestId('table-count')).toContainText('1 von 6');
   await page.reload();
   await expect(page.getByTestId('table-count')).toContainText('1 von 6');
+  await expect(table.getByLabel('Nach Website filtern')).toBeVisible();
+  await expect(table.getByLabel('Nach Page Builder filtern')).toBeVisible();
   await table.getByRole('button', { name: 'Spalten' }).click();
   await page.getByRole('menuitemcheckbox', { name: 'Bewertungen' }).click();
   await page.keyboard.press('Escape');

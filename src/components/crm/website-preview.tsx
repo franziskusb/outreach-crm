@@ -7,9 +7,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { FrameCheckResponse } from '@/lib/api';
 import { api } from '@/lib/client';
+import { keepFrame, type CachedFrame } from '@/lib/frame-cache';
+import { cn } from '@/lib/utils';
 
 const FRAME = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } } as const;
 type Mode = keyof typeof FRAME;
+const MAX_FRAMES = 12;
+/** Skips pages that are only clicked past. */
+const LOAD_DELAY_MS = 300;
 
 function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -26,38 +31,48 @@ function useSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-function useFrameCheck(url: string | null) {
+/** Visited pages stay mounted, so switching between leads does not load them again. */
+function useFrames(url: string | null) {
   const { t } = useI18n();
   const failed = t('preview.checkFailed');
-  const [result, setResult] = useState<{ url: string; check: FrameCheckResponse } | null>(null);
+  const [frames, setFrames] = useState<CachedFrame<FrameCheckResponse>[]>([]);
+  const known = frames.find((f) => f.url === url)?.check ?? null;
   useEffect(() => {
     if (!url) return;
     let alive = true;
-    api
-      .frameCheck(url)
-      .then((check) => alive && setResult({ url, check }))
-      .catch(() => alive && setResult({ url, check: { allowed: false, url, reason: failed } }));
+    const keep = (check: FrameCheckResponse) => alive && setFrames((prev) => keepFrame(prev, url, check, MAX_FRAMES));
+    const timer = setTimeout(() => {
+      if (known) return void keep(known);
+      api
+        .frameCheck(url)
+        .then(keep)
+        .catch(() => keep({ allowed: false, url, reason: failed }));
+    }, LOAD_DELAY_MS);
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
-  }, [url, failed]);
-  return result?.url === url ? result.check : null;
+  }, [url, known, failed]);
+  return { frames, check: known };
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }
 
 export function WebsitePreview({ url, onCollapse }: { url: string | null; onCollapse?: () => void }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<Mode>('desktop');
   const [ref, box] = useSize<HTMLDivElement>();
-  const check = useFrameCheck(url);
+  const { frames, check } = useFrames(url);
   const frame = FRAME[mode];
   const scale = box.width ? Math.min(1, (box.width - 24) / frame.width) : 0;
   const height = mode === 'mobile' ? Math.min(frame.height, (box.height - 24) / Math.max(scale, 0.01)) : (box.height - 24) / Math.max(scale, 0.01);
-  let host = '';
-  try {
-    host = url ? new URL(url).host.replace(/^www\./, '') : '';
-  } catch {
-    host = url ?? '';
-  }
+  const host = url ? hostOf(url) : '';
 
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="preview">
@@ -100,24 +115,26 @@ export function WebsitePreview({ url, onCollapse }: { url: string | null; onColl
             </Button>
           </Empty>
         )}
-        {url && check?.allowed && scale > 0 && (
-          <div className="absolute inset-3 flex justify-center">
-            <div
-              className="overflow-hidden rounded-md border bg-white shadow-sm"
-              style={{ width: frame.width * scale, height: height * scale }}
-            >
-              <iframe
-                key={`${check.url}-${mode}`}
-                src={check.url}
-                title={`Website ${host}`}
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                referrerPolicy="no-referrer"
-                style={{ width: frame.width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}
-                className="border-0"
-              />
-            </div>
-          </div>
-        )}
+        {scale > 0 &&
+          frames.map((f) =>
+            f.check.allowed ? (
+              <div key={f.url} className={cn('absolute inset-3 justify-center', f.url === url ? 'flex' : 'hidden')}>
+                <div
+                  className="overflow-hidden rounded-md border bg-white shadow-sm"
+                  style={{ width: frame.width * scale, height: height * scale }}
+                >
+                  <iframe
+                    src={f.check.url}
+                    title={`Website ${hostOf(f.url)}`}
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                    referrerPolicy="no-referrer"
+                    style={{ width: frame.width, height, transform: `scale(${scale})`, transformOrigin: '0 0' }}
+                    className="border-0"
+                  />
+                </div>
+              </div>
+            ) : null,
+          )}
       </div>
     </div>
   );

@@ -3,7 +3,11 @@ import { Star } from 'lucide-react';
 import { useI18n } from '@/components/i18n/i18n-provider';
 import type { Lead } from '@/lib/api';
 import type { MessageKey, Vars } from '@/lib/i18n';
+import { EURO } from '@/lib/company-size';
+import type { ZoneMode } from '@/lib/time';
 import { cn } from '@/lib/utils';
+import { websiteTechLabel } from '@/lib/website-tech';
+import { OpeningStatus } from './opening-status';
 
 type Signal = { label: MessageKey; vars?: Vars; hot: boolean };
 
@@ -19,8 +23,13 @@ export function leadSignals(lead: Lead): Signal[] {
   return out;
 }
 
-export function LeadSignals({ lead }: { lead: Lead }) {
+export function LeadSignals({ lead, zone }: { lead: Lead; zone: ZoneMode }) {
   const { t, n } = useI18n();
+  const quiet = [
+    lead.balanceTotal !== null && lead.balanceYear !== null && t('signal.balance', { amount: n(lead.balanceTotal, EURO), year: lead.balanceYear }),
+    lead.employees !== null && t('signal.employees', { n: n(lead.employees) }),
+    websiteTechLabel(lead),
+  ].filter((x): x is string => Boolean(x));
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {leadSignals(lead).map((s) => (
@@ -40,6 +49,12 @@ export function LeadSignals({ lead }: { lead: Lead }) {
           {t('signal.reviews', { rating: lead.rating === null ? '' : n(lead.rating), n: n(lead.reviews) })}
         </span>
       )}
+      {lead.openingHours && <OpeningStatus hours={lead.openingHours} zone={zone} />}
+      {quiet.map((text) => (
+        <span key={text} className="inline-flex h-6 items-center px-1 text-xs whitespace-nowrap text-muted-foreground">
+          {text}
+        </span>
+      ))}
     </div>
   );
 }

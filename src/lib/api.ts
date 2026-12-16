@@ -10,6 +10,7 @@ import {
   RECORDING_KINDS,
   STAGES,
 } from './domain';
+import { openingHoursSchema } from './opening-hours';
 import { answersSchema, PLAYBOOK_PURPOSES, playbookDefinitionSchema } from './playbook';
 
 const isoUtc = z.iso.datetime({ offset: true });
@@ -33,6 +34,12 @@ export const leadSchema = z.object({
   adsStatus: z.string().nullable(),
   metaPixel: z.boolean(),
   bookingTool: z.boolean(),
+  websiteSystem: z.string().nullable(),
+  pageBuilder: z.string().nullable(),
+  balanceTotal: z.number().nullable(),
+  balanceYear: z.number().nullable(),
+  employees: z.number().nullable(),
+  openingHours: openingHoursSchema.nullable(),
   score: z.number().nullable(),
   stage: z.enum(STAGES),
   stageChangedAt: z.string().nullable(),
@@ -40,8 +47,20 @@ export const leadSchema = z.object({
   disqualifyReason: z.string().nullable(),
   lastCallAt: z.string().nullable(),
   nextAppointment: z.object({ kind: z.enum(APPOINTMENT_KINDS), startsAt: z.string() }).nullable(),
+  /** Tag names, sorted. */
+  tags: z.array(z.string()),
 });
 export type Lead = z.infer<typeof leadSchema>;
+
+/** Commas separate tags in the URL, so a name cannot contain one. */
+export const tagName = z
+  .string()
+  .transform((s) => s.trim().replace(/\s+/g, ' '))
+  .pipe(z.string().min(1).max(40).regex(/^[^,]+$/, 'Kein Komma im Tag'));
+export const tagInput = z.object({ name: tagName });
+export type TagInput = z.infer<typeof tagInput>;
+export const tagsResponse = z.object({ tags: z.array(z.object({ name: z.string(), count: z.number().int() })) });
+export type TagCount = z.infer<typeof tagsResponse>['tags'][number];
 
 export const recordingItemSchema = z.object({
   sid: z.string(),

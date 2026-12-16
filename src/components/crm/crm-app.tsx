@@ -9,11 +9,13 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useDialer } from '@/hooks/use-dialer';
 import { useLeads, useTimeline } from '@/hooks/use-leads';
+import { useMinute } from '@/hooks/use-minute';
 import { useZoneMode } from '@/hooks/use-settings';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { useUrlState } from '@/hooks/use-url-state';
 import type { Lead } from '@/lib/api';
-import { applyFilters, countBy, nextLeadId, parseFilter, serializeFilter, type ListFilter } from '@/lib/filters';
+import { applyFilters, countBy, countTags, nextLeadId, parseFilter, parseTags, serializeFilter, serializeTags, type ListFilter } from '@/lib/filters';
+import { germanClock, isOpen } from '@/lib/opening-hours';
 import { cn } from '@/lib/utils';
 import { LeadDetail } from './lead-detail';
 import { LeadList } from './lead-list';
@@ -28,7 +30,9 @@ export function CrmApp() {
   const [params, setParams] = useUrlState();
   const view: View = VIEWS.find((v) => v === params.get('view')) ?? 'leads';
   const filter = parseFilter(params.get('f'));
+  const tagsKey = params.get('tags');
   const selectedId = Number(params.get('lead')) || null;
+  const openOnly = params.get('open') === '1';
   const mobileDetail = params.get('m') === 'detail';
 
   const { leads, error, replace } = useLeads();
@@ -48,11 +52,18 @@ export function CrmApp() {
   const filterKey = serializeFilter(filter);
   // "Due" is evaluated when the data changes, not on every render.
   const now = useMemo(() => (leads ? new Date() : new Date(0)), [leads]);
-  const visible = useMemo(
-    () => (leads ? applyFilters(leads, parseFilter(filterKey), deferredQuery, now) : []),
-    [leads, filterKey, deferredQuery, now],
+  const filtered = useMemo(
+    () => (leads ? applyFilters(leads, parseFilter(filterKey), deferredQuery, now, parseTags(tagsKey)) : []),
+    [leads, filterKey, deferredQuery, now, tagsKey],
   );
+  const minute = useMinute();
+  const openNow = useMemo(() => {
+    const at = germanClock(minute);
+    return filtered.filter((l) => isOpen(l.openingHours, at));
+  }, [filtered, minute]);
+  const visible = openOnly ? openNow : filtered;
   const counts = useMemo(() => countBy(leads ?? [], now), [leads, now]);
+  const tagCounts = useMemo(() => countTags(leads ?? []), [leads]);
   const lead = leads?.find((l) => l.id === selectedId) ?? null;
 
   const select = (id: number) => setParams({ lead: String(id), m: 'detail', view: 'leads' });
@@ -106,6 +117,12 @@ export function CrmApp() {
       counts={counts}
       filter={filter}
       onFilter={setFilter}
+      tagCounts={tagCounts}
+      tags={parseTags(tagsKey)}
+      onTags={(next) => setParams({ tags: serializeTags(next) })}
+      openOnly={openOnly}
+      openCount={openNow.length}
+      onOpenOnly={(on) => setParams({ open: on ? '1' : null })}
       query={query}
       onQuery={setQuery}
       selectedId={selectedId}

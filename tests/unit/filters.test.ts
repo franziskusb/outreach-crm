@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Lead } from '@/lib/api';
-import { applyFilters, nextLeadId, parseFilter, serializeFilter } from '@/lib/filters';
+import { applyFilters, countTags, matchesTags, nextLeadId, parseFilter, parseTags, serializeFilter, serializeTags, toggleTag } from '@/lib/filters';
 
 const lead = (id: number, patch: Partial<Lead> = {}): Lead => ({
   id,
@@ -20,6 +20,12 @@ const lead = (id: number, patch: Partial<Lead> = {}): Lead => ({
   adsStatus: null,
   metaPixel: false,
   bookingTool: false,
+  websiteSystem: null,
+  pageBuilder: null,
+  balanceTotal: null,
+  balanceYear: null,
+  employees: null,
+  openingHours: null,
   score: null,
   stage: 'recherchiert',
   stageChangedAt: null,
@@ -27,6 +33,7 @@ const lead = (id: number, patch: Partial<Lead> = {}): Lead => ({
   disqualifyReason: null,
   lastCallAt: null,
   nextAppointment: null,
+  tags: [],
   ...patch,
 });
 const now = new Date('2026-12-10T12:00:00Z');
@@ -56,5 +63,48 @@ describe('list filters', () => {
   it('finds the next lead in the list before saving', () => {
     expect(nextLeadId(leads, 1)).toBe(2);
     expect(nextLeadId(leads, 4)).toBeNull();
+  });
+});
+
+describe('tag filter', () => {
+  const leads = [
+    lead(1, { tags: ['Befragung'] }),
+    lead(2, { tags: ['Befragung', 'Küche'] }),
+    lead(3, { tags: ['Küche'], stage: 'verkauft' }),
+    lead(4),
+  ];
+
+  it('parses the URL param, dropping blanks and case duplicates', () => {
+    expect(parseTags(null)).toEqual([]);
+    expect(parseTags(' Befragung , ,befragung,Küche')).toEqual(['Befragung', 'Küche']);
+    expect(serializeTags([])).toBeNull();
+    expect(serializeTags(['Befragung', 'Küche'])).toBe('Befragung,Küche');
+  });
+
+  it('toggles a tag in and out ignoring case', () => {
+    expect(toggleTag([], 'Befragung')).toEqual(['Befragung']);
+    expect(toggleTag(['Befragung', 'Küche'], 'befragung')).toEqual(['Küche']);
+  });
+
+  it('needs every selected tag, case-insensitive', () => {
+    expect(matchesTags(lead(9), [])).toBe(true);
+    expect(matchesTags(lead(9, { tags: ['Befragung', 'Küche'] }), ['befragung', 'KÜCHE'])).toBe(true);
+    expect(matchesTags(lead(9, { tags: ['Befragung'] }), ['Befragung', 'Küche'])).toBe(false);
+  });
+
+  it('combines with the quick filter and search', () => {
+    const ids = (tags: string[], q = '', kind: 'open' | 'all' = 'open') =>
+      applyFilters(leads, { kind }, q, now, tags).map((l) => l.id);
+    expect(ids(['Befragung'])).toEqual([1, 2]);
+    expect(ids(['Küche'])).toEqual([2]);
+    expect(ids(['Küche'], '', 'all')).toEqual([2, 3]);
+    expect(ids(['Befragung'], 'Betrieb 2')).toEqual([2]);
+  });
+
+  it('counts leads per tag, sorted by name', () => {
+    expect(countTags(leads)).toEqual([
+      ['Befragung', 2],
+      ['Küche', 2],
+    ]);
   });
 });

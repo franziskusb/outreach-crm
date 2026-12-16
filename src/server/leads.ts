@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
 import type { AppointmentInput, AppointmentOutcomeInput, Lead, SaveResultInput, UpdateLeadInput } from '@/lib/api';
 import { validateStageChange, type Stage } from '@/lib/domain';
 import { nowIso } from '@/lib/time';
@@ -15,16 +16,23 @@ const upcoming = (column: 'starts_at' | 'kind') =>
   sql<string | null>`(select ${sql.raw(`a.${column}`)} from appointments a where a.lead_id = "leads"."id"
     and a.starts_at >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-2 hours') order by a.starts_at limit 1)`;
 
+const tagNames = sql<string>`(select json_group_array(t.name) from lead_tags lt join tags t on t.id = lt.tag_id
+    where lt.lead_id = "leads"."id")`;
+
 function selectLeads(db: Db) {
   return db
-    .select({ row: leads, lastCallAt, apptAt: upcoming('starts_at'), apptKind: upcoming('kind') })
+    .select({ row: leads, lastCallAt, apptAt: upcoming('starts_at'), apptKind: upcoming('kind'), tagNames })
     .from(leads)
     .orderBy(desc(leads.isTest), asc(leads.sortOrder), asc(leads.id));
 }
 
 type Selected = Awaited<ReturnType<ReturnType<typeof selectLeads>['all']>>[number];
 
-function toLead({ row, lastCallAt: last, apptAt, apptKind }: Selected): Lead {
+const tagList = z.array(z.string()).catch([]);
+/** SQLite's NOCASE only folds ASCII, so tags sort here (umlauts). */
+export const byName = (a: string, b: string) => a.localeCompare(b, 'de');
+
+function toLead({ row, lastCallAt: last, apptAt, apptKind, tagNames: names }: Selected): Lead {
   const kind = apptKind === 'setting' || apptKind === 'closing' || apptKind === 'closing2' ? apptKind : null;
   return {
     id: row.id,
@@ -44,6 +52,12 @@ function toLead({ row, lastCallAt: last, apptAt, apptKind }: Selected): Lead {
     adsStatus: row.adsStatus,
     metaPixel: row.metaPixel,
     bookingTool: row.bookingTool,
+    websiteSystem: row.websiteSystem,
+    pageBuilder: row.pageBuilder,
+    balanceTotal: row.balanceTotal,
+    balanceYear: row.balanceYear,
+    employees: row.employees,
+    openingHours: row.openingHours,
     score: row.score,
     stage: row.stage,
     stageChangedAt: row.stageChangedAt,
@@ -51,6 +65,7 @@ function toLead({ row, lastCallAt: last, apptAt, apptKind }: Selected): Lead {
     disqualifyReason: row.disqualifyReason,
     lastCallAt: last,
     nextAppointment: apptAt && kind ? { kind, startsAt: apptAt } : null,
+    tags: tagList.parse(JSON.parse(names)).sort(byName),
   };
 }
 

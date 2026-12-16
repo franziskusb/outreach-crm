@@ -8,6 +8,7 @@ import { openDb } from '../../src/server/db/client';
 import { activities, appointments, calls, leads } from '../../src/server/db/schema';
 import { importAll } from '../../src/server/importer';
 import type { Disposition, Outcome } from '../../src/lib/domain';
+import { fromGooglePeriods } from '../../src/lib/opening-hours';
 import { toIsoUtc } from '../../src/lib/time';
 
 const fixture = path.resolve('tests/fixtures/data');
@@ -42,6 +43,9 @@ db.insert(activities)
   .values({ leadId: id('P4'), type: 'stage_change', body: '', meta: JSON.stringify({ from: 'recherchiert', to: 'setting_termin' }), createdAt: daysAgo(1, 11) })
   .run();
 db.update(leads).set({ stage: 'qualifiziert' }).where(eq(leads.placeId, 'P5')).run();
+// P3 is always open and P4 never, so the test does not depend on the time of day.
+db.update(leads).set({ openingHours: fromGooglePeriods([{ open: { day: 0, hour: 0, minute: 0 } }]) }).where(eq(leads.placeId, 'P3')).run();
+db.update(leads).set({ openingHours: [] }).where(eq(leads.placeId, 'P4')).run();
 
 // Outbound calls over five days for the stats view.
 const plan: [number, Outcome, Disposition | null][] = [

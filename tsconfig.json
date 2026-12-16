@@ -42,7 +42,9 @@
     ".next-buildcheck/types/**/*.ts",
     ".next-buildcheck/dev/types/**/*.ts",
     ".next-readme/types/**/*.ts",
-    ".next-readme/dev/types/**/*.ts"
+    ".next-readme/dev/types/**/*.ts",
+    ".next-tagscheck/types/**/*.ts",
+    ".next-tagscheck/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

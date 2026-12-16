@@ -49,7 +49,7 @@ test.describe('desktop', () => {
 
   test('lead with website preview', async ({ page }) => {
     await openLead(page);
-    const site = page.frameLocator('[data-testid=preview] iframe');
+    const site = page.frameLocator('[data-testid=preview] iframe:visible');
     await expect(site.getByRole('heading', { level: 1 })).toContainText('Küchen');
     await settle(page);
     await page.screenshot({ path: `${OUT}/lead-preview.png` });

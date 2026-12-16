@@ -13,6 +13,7 @@ import { api } from '@/lib/client';
 import type { ZoneMode } from '@/lib/time';
 import { CallBar } from './call-bar';
 import { LeadSignals } from './lead-signals';
+import { LeadTagEditor } from './lead-tags';
 import { ResultPanel } from './result-panel';
 import { StageBadge } from './stage-badge';
 import { Timeline } from './timeline';
@@ -96,7 +97,8 @@ export function LeadDetail({ lead, zone, dialer, timeline, onReloadTimeline, onL
           </div>
           <StageBadge stage={lead.stage} className="mt-1.5" />
         </div>
-        <LeadSignals lead={lead} />
+        <LeadSignals lead={lead} zone={zone} />
+        <LeadTagEditor lead={lead} onChanged={(l) => onLeadChanged(l, false)} />
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
           <a
             href={lead.phoneE164 ? `tel:${lead.phoneE164}` : undefined}

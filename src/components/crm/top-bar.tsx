@@ -8,11 +8,13 @@ import { LanguageToggle } from '@/components/i18n/language-toggle';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useMinute } from '@/hooks/use-minute';
 import { useZoneMode } from '@/hooks/use-settings';
 import type { DialerStatus } from '@/hooks/use-dialer';
 import type { BalanceResponse } from '@/lib/api';
 import { api } from '@/lib/client';
 import { formatPhoneDisplay } from '@/lib/phone';
+import { germanClock } from '@/lib/opening-hours';
 import { ZONE_MODES, zoneLabel } from '@/lib/time';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -99,6 +101,7 @@ export function TopBar({ view, onView, status, callsEnded, onSynced }: Props) {
         </Link>
       </nav>
       <div className="ml-auto flex items-center gap-1 sm:gap-3">
+        <GermanTime />
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="flex h-8 items-center gap-2 rounded-md px-1.5 text-sm tabular-nums" data-testid="status">
@@ -178,6 +181,19 @@ export function TopBar({ view, onView, status, callsEnded, onSynced }: Props) {
         </Tooltip>
       </div>
     </header>
+  );
+}
+
+/** Always Germany time, independent of the zone switch. */
+function GermanTime() {
+  const { t } = useI18n();
+  const now = useMinute();
+  if (now.getTime() === 0) return null;
+  return (
+    <span className="hidden items-baseline gap-1.5 text-sm whitespace-nowrap xl:flex" data-testid="german-time">
+      <span className="text-white/60">{t('zone.germany')}</span>
+      <span className="font-semibold tabular-nums">{germanClock(now).time}</span>
+    </span>
   );
 }
 

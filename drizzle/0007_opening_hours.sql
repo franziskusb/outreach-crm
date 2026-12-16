@@ -1,0 +1,1 @@
+ALTER TABLE `leads` ADD `opening_hours` text;

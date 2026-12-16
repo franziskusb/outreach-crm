@@ -34,6 +34,41 @@ export function matchesFilter(lead: Lead, filter: ListFilter, now: Date): boolea
   }
 }
 
+/** Tag filter from the URL (`tags=a,b`): trimmed, deduplicated ignoring case. */
+export function parseTags(raw: string | null): string[] {
+  const out: string[] = [];
+  for (const part of raw?.split(',') ?? []) {
+    const name = part.trim();
+    if (name && !out.some((t) => sameTag(t, name))) out.push(name);
+  }
+  return out;
+}
+
+export function serializeTags(tags: readonly string[]): string | null {
+  return tags.length ? tags.join(',') : null;
+}
+
+export function sameTag(a: string, b: string): boolean {
+  return a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
+}
+
+/** Adds the tag to the selection or removes it again. */
+export function toggleTag(selected: readonly string[], tag: string): string[] {
+  return selected.some((t) => sameTag(t, tag)) ? selected.filter((t) => !sameTag(t, tag)) : [...selected, tag];
+}
+
+/** A lead matches when it carries every selected tag. */
+export function matchesTags(lead: Lead, selected: readonly string[]): boolean {
+  return selected.every((s) => lead.tags.some((t) => sameTag(t, s)));
+}
+
+/** Tag name to number of leads, sorted by name. */
+export function countTags(leads: readonly Lead[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const l of leads) for (const t of l.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, 'de'));
+}
+
 function normalize(s: string): string {
   return s.toLocaleLowerCase('de').normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
@@ -47,8 +82,8 @@ export function matchesSearch(lead: Lead, query: string): boolean {
   return digits.length >= 4 && (lead.phoneE164 ?? '').replace(/\D/g, '').includes(digits.replace(/^0/, ''));
 }
 
-export function applyFilters(leads: readonly Lead[], filter: ListFilter, query: string, now: Date): Lead[] {
-  const out = leads.filter((l) => matchesFilter(l, filter, now) && matchesSearch(l, query));
+export function applyFilters(leads: readonly Lead[], filter: ListFilter, query: string, now: Date, tags: readonly string[] = []): Lead[] {
+  const out = leads.filter((l) => matchesFilter(l, filter, now) && matchesTags(l, tags) && matchesSearch(l, query));
   if (filter.kind === 'due') out.sort((a, b) => (a.nextContactAt ?? '').localeCompare(b.nextContactAt ?? ''));
   if (filter.kind === 'appointments') {
     out.sort((a, b) => (a.nextAppointment?.startsAt ?? '').localeCompare(b.nextAppointment?.startsAt ?? ''));

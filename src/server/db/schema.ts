@@ -1,6 +1,6 @@
 // Portable SQLite schema (works on better-sqlite3 and Cloudflare D1). Timestamps are UTC ISO strings.
 import { sql } from 'drizzle-orm';
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import {
   ACTIVITY_TYPES,
   APPOINTMENT_KINDS,
@@ -12,6 +12,7 @@ import {
   REGIONS,
   STAGES,
 } from '../../lib/domain';
+import type { OpeningHours } from '../../lib/opening-hours';
 import { PLAYBOOK_PURPOSES } from '../../lib/playbook';
 
 const now = sql`(strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
@@ -39,6 +40,14 @@ export const leads = sqliteTable(
     adsStatus: text('ads_status'),
     metaPixel: integer('meta_pixel', { mode: 'boolean' }).notNull().default(false),
     bookingTool: integer('booking_tool', { mode: 'boolean' }).notNull().default(false),
+    websiteSystem: text('website_system'),
+    pageBuilder: text('page_builder'),
+    /** Published balance sheet total in euros, not revenue. */
+    balanceTotal: integer('balance_total'),
+    balanceYear: integer('balance_year'),
+    employees: integer('employees'),
+    /** JSON, validated by openingHoursSchema; null when Google has none. */
+    openingHours: text('opening_hours', { mode: 'json' }).$type<OpeningHours>(),
     stage: text('stage', { enum: STAGES }).notNull().default('recherchiert'),
     stageChangedAt: text('stage_changed_at'),
     nextContactAt: text('next_contact_at'),
@@ -121,6 +130,27 @@ export const appointments = sqliteTable(
     updatedAt: text('updated_at'),
   },
   (t) => [index('appointments_starts_idx').on(t.startsAt)],
+);
+
+/** Free-form labels; names are unique ignoring case (enforced in src/server/tags.ts). */
+export const tags = sqliteTable('tags', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull().unique(),
+  createdAt: text('created_at').notNull().default(now),
+});
+
+export const leadTags = sqliteTable(
+  'lead_tags',
+  {
+    leadId: integer('lead_id')
+      .notNull()
+      .references(() => leads.id),
+    tagId: integer('tag_id')
+      .notNull()
+      .references(() => tags.id),
+    createdAt: text('created_at').notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.leadId, t.tagId] }), index('lead_tags_tag_idx').on(t.tagId)],
 );
 
 export type LeadRow = typeof leads.$inferSelect;

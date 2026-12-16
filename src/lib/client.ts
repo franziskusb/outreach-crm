@@ -14,6 +14,7 @@ import {
   playbooksResponse,
   statsResponse,
   syncResponse,
+  tagsResponse,
   timelineResponse,
   tokenResponse,
   type AppointmentInput,
@@ -24,6 +25,7 @@ import {
   type UpdateRunInput,
   type NoteInput,
   type SaveResultInput,
+  type TagInput,
   type UpdateLeadInput,
 } from './api';
 import { settingsResponse, type SettingsPatch } from './settings';
@@ -62,6 +64,9 @@ export const api = {
     request(leadResponse, `/api/leads/${id}/appointments`, { method: 'POST', body }),
   setAppointmentOutcome: (id: number, body: AppointmentOutcomeInput) =>
     request(appointmentResponse, `/api/appointments/${id}`, { method: 'PATCH', body }),
+  tags: () => request(tagsResponse, '/api/tags'),
+  addTag: (id: number, body: TagInput) => request(leadResponse, `/api/leads/${id}/tags`, { method: 'POST', body }),
+  removeTag: (id: number, body: TagInput) => request(leadResponse, `/api/leads/${id}/tags`, { method: 'DELETE', body }),
   timeline: (id: number) => request(timelineResponse, `/api/leads/${id}/timeline`),
   callmap: (body: CallmapInput) => request(okSchema, '/api/callmap', { method: 'POST', body }),
   token: () => request(tokenResponse, '/api/token'),

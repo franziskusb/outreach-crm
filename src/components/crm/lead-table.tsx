@@ -38,20 +38,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useLocalSetting } from '@/hooks/use-local-setting';
+import { useMinute } from '@/hooks/use-minute';
 import { useUrlState } from '@/hooks/use-url-state';
 import { ADS_CATEGORIES, adsCategory } from '@/lib/ads';
 import type { Lead } from '@/lib/api';
 import { STAGES } from '@/lib/domain';
-import { matchesSearch } from '@/lib/filters';
+import { countTags, matchesSearch, matchesTags } from '@/lib/filters';
+import { EURO } from '@/lib/company-size';
+import { germanClock, isOpen, type GermanClock } from '@/lib/opening-hours';
 import { formatDateTime, type ZoneMode } from '@/lib/time';
+import { countValues } from '@/lib/website-tech';
 import type { MessageKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { TagChip } from './lead-tags';
+import { OpenDot } from './opening-status';
 import { StageBadge } from './stage-badge';
 
 const PAGE_SIZE = 50;
 const ALL = '__all';
 /** Column filters kept in the URL as t_<column>=value. */
-const FILTER_COLUMNS = ['stage', 'trades', 'city', 'ads'] as const;
+const FILTER_COLUMNS = ['stage', 'trades', 'city', 'ads', 'system', 'builder', 'open', 'tags'] as const;
 type FilterColumn = (typeof FILTER_COLUMNS)[number];
 
 const COLUMN_LABEL: Record<string, MessageKey> = {
@@ -62,7 +68,13 @@ const COLUMN_LABEL: Record<string, MessageKey> = {
   reviews: 'table.column.reviews',
   rating: 'table.column.rating',
   ads: 'table.column.ads',
+  system: 'table.column.system',
+  builder: 'table.column.builder',
+  balance: 'table.column.balance',
+  employees: 'table.column.employees',
+  open: 'table.column.open',
   stage: 'table.column.stage',
+  tags: 'table.column.tags',
   lastCallAt: 'table.column.lastCallAt',
   nextContactAt: 'table.column.nextContactAt',
 };
@@ -82,7 +94,13 @@ const features = tableFeatures({
 });
 const helper = createColumnHelper<typeof features, Lead>();
 
-function columns(zone: ZoneMode, n: (v: number) => string) {
+const OPEN_STATES = ['open', 'closed', 'unknown'] as const;
+const openState = (lead: Lead, at: GermanClock): (typeof OPEN_STATES)[number] => {
+  const open = isOpen(lead.openingHours, at);
+  return open === null ? 'unknown' : open ? 'open' : 'closed';
+};
+
+function columns(zone: ZoneMode, at: GermanClock, n: (v: number, opts?: Intl.NumberFormatOptions) => string, openLabel: (s: (typeof OPEN_STATES)[number]) => string) {
   const date = (v: string | null) => (v ? <span className="tabular-nums">{formatDateTime(v, zone)}</span> : <span className="text-muted-foreground">–</span>);
   return helper.columns([
     { id: 'score', accessorKey: 'score', sortUndefined: 'last', cell: (c) => <span className="tabular-nums">{c.row.original.score ?? ''}</span> },
@@ -106,11 +124,41 @@ function columns(zone: ZoneMode, n: (v: number) => string) {
       filterFn: (row, _id, value) => adsCategory(row.original.adsStatus) === value,
       cell: (c) => <span className={cn('whitespace-nowrap', adsCategory(c.row.original.adsStatus) === 'laeuft' && 'font-medium text-primary')}>{c.row.original.adsStatus ?? ''}</span>,
     },
+    { id: 'system', accessorFn: (l) => l.websiteSystem ?? '', filterFn: 'equalsString', cell: (c) => <span className="whitespace-nowrap">{c.row.original.websiteSystem}</span> },
+    { id: 'builder', accessorFn: (l) => l.pageBuilder ?? '', filterFn: 'equalsString', cell: (c) => <span className="whitespace-nowrap">{c.row.original.pageBuilder}</span> },
+    {
+      id: 'balance',
+      accessorFn: (l) => l.balanceTotal ?? undefined,
+      sortUndefined: 'last',
+      cell: (c) => <span className="whitespace-nowrap tabular-nums">{c.row.original.balanceTotal === null ? '' : n(c.row.original.balanceTotal, EURO)}</span>,
+    },
+    { id: 'employees', accessorFn: (l) => l.employees ?? undefined, sortUndefined: 'last', cell: (c) => <span className="tabular-nums">{c.row.original.employees ?? ''}</span> },
+    {
+      id: 'open',
+      accessorFn: (l) => openState(l, at),
+      filterFn: 'equalsString',
+      cell: (c) => {
+        const state = openState(c.row.original, at);
+        return state === 'unknown' ? null : <span className="flex items-center gap-1.5 whitespace-nowrap"><OpenDot open={state === 'open'} />{openLabel(state)}</span>;
+      },
+    },
     {
       id: 'stage',
       accessorFn: (l) => STAGES.indexOf(l.stage),
       filterFn: (row, _id, value) => row.original.stage === value,
       cell: (c) => <StageBadge stage={c.row.original.stage} tooltip={false} />,
+    },
+    {
+      id: 'tags',
+      accessorFn: (l) => l.tags.join(', '),
+      filterFn: (row, _id, value) => typeof value === 'string' && matchesTags(row.original, [value]),
+      cell: (c) => (
+        <div className="flex max-w-56 flex-wrap gap-1">
+          {c.row.original.tags.map((name) => (
+            <TagChip key={name} name={name} />
+          ))}
+        </div>
+      ),
     },
     { id: 'lastCallAt', accessorFn: (l) => l.lastCallAt ?? '', cell: (c) => date(c.row.original.lastCallAt) },
     { id: 'nextContactAt', accessorFn: (l) => l.nextContactAt ?? '', cell: (c) => date(c.row.original.nextContactAt) },
@@ -129,7 +177,11 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
     const key = COLUMN_LABEL[id];
     return key ? t(key) : id;
   };
-  const cols = useMemo(() => columns(zone, (v) => v.toLocaleString(locale)), [zone, locale]);
+  const minute = useMinute();
+  const cols = useMemo(
+    () => columns(zone, germanClock(minute), (v, opts) => v.toLocaleString(locale, opts), (s) => t(`hours.${s}`)),
+    [zone, minute, locale, t],
+  );
 
   const sortParam = params.get('ts');
   const sorting: SortingState = sortParam ? [{ id: sortParam.split('.')[0] ?? 'score', desc: sortParam.endsWith('.desc') }] : [];
@@ -165,6 +217,8 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
 
   const setFilter = (id: FilterColumn, value: string | null) => setParams({ [`t_${id}`]: value, tp: null });
   const trades = useMemo(() => [...new Set(data.map((l) => l.trades).filter((t): t is string => !!t))].sort(), [data]);
+  const withCount = (values: (string | null)[]) => countValues(values).map(([v, count]): [string, string] => [v, `${v} (${n(count)})`]);
+  const tagOptions = useMemo(() => countTags(data).map(([v, count]): [string, string] => [v, `${v} (${n(count)})`]), [data, n]);
   const filtered = table.getFilteredRowModel().rows.length;
   const pageCount = Math.max(1, table.getPageCount());
   const anyFilter = columnFilters.length > 0 || globalFilter !== '';
@@ -185,6 +239,12 @@ export function LeadTable({ leads, zone, onOpen }: { leads: Lead[] | null; zone:
         <FilterSelect label={t('table.column.stage')} value={params.get('t_stage')} onChange={(v) => setFilter('stage', v)} options={STAGES.map((s) => [s, t(`stage.${s}`)])} />
         <FilterSelect label={t('table.column.trades')} value={params.get('t_trades')} onChange={(v) => setFilter('trades', v)} options={trades.map((tr) => [tr, tr])} />
         <FilterSelect label={t('table.column.ads')} value={params.get('t_ads')} onChange={(v) => setFilter('ads', v)} options={ADS_CATEGORIES.map((a) => [a, t(`ads.${a}`)])} />
+        <FilterSelect label={t('table.column.system')} value={params.get('t_system')} onChange={(v) => setFilter('system', v)} options={withCount(data.map((l) => l.websiteSystem))} />
+        <FilterSelect label={t('table.column.builder')} value={params.get('t_builder')} onChange={(v) => setFilter('builder', v)} options={withCount(data.map((l) => l.pageBuilder))} />
+        {tagOptions.length > 0 && (
+          <FilterSelect label={t('table.column.tags')} value={params.get('t_tags')} onChange={(v) => setFilter('tags', v)} options={tagOptions} />
+        )}
+        <FilterSelect label={t('table.column.open')} value={params.get('t_open')} onChange={(v) => setFilter('open', v)} options={OPEN_STATES.map((s) => [s, t(`hours.${s}`)])} />
         <Input
           defaultValue={params.get('t_city') ?? ''}
           onChange={(e) => setFilter('city', e.target.value || null)}

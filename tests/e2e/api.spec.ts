@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { appointmentResponse, leadResponse, leadsResponse, playbookRunResponse, playbooksResponse, statsResponse, timelineResponse } from '../../src/lib/api';
+import { appointmentResponse, leadResponse, leadsResponse, tagsResponse, playbookRunResponse, playbooksResponse, statsResponse, timelineResponse } from '../../src/lib/api';
 
 async function leadId(request: import('@playwright/test').APIRequestContext, placeId: string) {
   const { leads } = leadsResponse.parse(await (await request.get('/api/leads')).json());
@@ -26,6 +26,20 @@ test('validates and applies lead updates', async ({ request }) => {
   expect(ok.status()).toBe(200);
   expect(leadResponse.parse(await ok.json()).lead).toMatchObject({ stage: 'in_bearbeitung', nextContactAt: '2030-01-02T08:00:00Z' });
   expect((await request.get('/api/leads/99999')).status()).toBe(404);
+});
+
+test('adds, lists and removes lead tags', async ({ request }) => {
+  const id = await leadId(request, 'P4');
+  expect((await request.post(`/api/leads/${id}/tags`, { data: { name: 'a,b' } })).status()).toBe(400);
+  expect((await request.post('/api/leads/99999/tags', { data: { name: 'Befragung' } })).status()).toBe(404);
+  const added = await request.post(`/api/leads/${id}/tags`, { data: { name: ' Befragung ' } });
+  expect(added.status()).toBe(200);
+  expect(leadResponse.parse(await added.json()).lead.tags).toEqual(['Befragung']);
+  const { tags } = tagsResponse.parse(await (await request.get('/api/tags')).json());
+  expect(tags).toContainEqual({ name: 'Befragung', count: 1 });
+  const removed = await request.delete(`/api/leads/${id}/tags`, { data: { name: 'befragung' } });
+  expect(leadResponse.parse(await removed.json()).lead.tags).toEqual([]);
+  expect(tagsResponse.parse(await (await request.get('/api/tags')).json()).tags).toEqual([]);
 });
 
 test('maps a call and shows it in the timeline', async ({ request }) => {
