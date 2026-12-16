@@ -1,4 +1,5 @@
 // Minimal structural view of the Twilio Voice SDK, so the dialer can run against a stub in e2e tests.
+import type { Direction } from './domain';
 import { tActive } from './i18n';
 
 export type Listener = (...args: unknown[]) => void;
@@ -70,6 +71,19 @@ export function sampleRtt(value: unknown): number | null {
 
 /** 31401/31208: the browser or the user blocked the microphone. */
 export const MIC_ERROR_CODES: readonly number[] = [31401, 31402, 31208];
+
+/**
+ * The Dial in functions/call.js ends unanswered or busy calls after ~30 s; with answerOnBridge the SDK
+ * reports that as the generic 31000 instead of a normal disconnect.
+ */
+export function describeCallError(
+  err: { code: number | null; message: string },
+  direction: Direction,
+  answered: boolean,
+): string {
+  if (err.code === 31000 && direction === 'outbound' && !answered) return tActive('call.noAnswer');
+  return describeTwilioError(err);
+}
 
 export function describeTwilioError(err: { code: number | null; message: string }): string {
   if (err.code !== null && MIC_ERROR_CODES.includes(err.code)) {

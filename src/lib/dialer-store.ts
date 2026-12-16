@@ -3,6 +3,7 @@ import { api } from '@/lib/client';
 import type { Direction } from '@/lib/domain';
 import { normalizePhone } from '@/lib/phone';
 import {
+  describeCallError,
   describeTwilioError,
   isCallLike,
   loadDeviceFactory,
@@ -162,7 +163,7 @@ class DialerStore {
     call.on('cancel', onEnd);
     call.on('reject', onEnd);
     call.on('error', (e: unknown) => {
-      this.set({ callError: describeTwilioError(twilioErrorInfo(e)) });
+      this.set({ callError: describeCallError(twilioErrorInfo(e), base.direction, startedAt !== null) });
       onEnd();
     });
     call.on('sample', (s: unknown) => {
