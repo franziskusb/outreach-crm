@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
   activePath,
-  renderScript,
+  scriptSegments,
   type AnswerValue,
   type Answers,
   type PlaceholderContext,
@@ -100,7 +100,9 @@ function NodeField({
       return (
         <blockquote className="flex gap-2 rounded-md border-l-2 border-primary bg-accent/60 px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap">
           <MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <span>{renderScript(node.text, ctx)}</span>
+          <span>
+            <Script text={node.text} ctx={ctx} />
+          </span>
         </blockquote>
       );
     case 'check': {
@@ -134,7 +136,7 @@ function NodeField({
                 aria-checked={value === o.value}
                 onClick={() => onChange(node.id, value === o.value ? undefined : o.value)}
                 className={cn(
-                  'h-8 rounded-md border px-3 text-sm transition-colors',
+                  'min-h-8 cursor-pointer rounded-md border px-3 py-1.5 text-left text-sm leading-snug transition-colors',
                   value === o.value ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
                 )}
               >
@@ -181,7 +183,9 @@ function NodeField({
             <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
           </summary>
           <div className="grid gap-2 border-t px-3 py-2">
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">{renderScript(node.response, ctx)}</p>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap">
+              <Script text={node.response} ctx={ctx} />
+            </p>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <Checkbox checked={value === true} onCheckedChange={(v) => onChange(node.id, v === true || undefined)} />
               {t('playbook.objectionHandled')}
@@ -190,4 +194,16 @@ function NodeField({
         </details>
       );
   }
+}
+
+function Script({ text, ctx }: { text: string; ctx: PlaceholderContext }) {
+  return scriptSegments(text, ctx).map((seg, i) =>
+    seg.strong ? (
+      <strong key={i} className="font-semibold text-foreground underline decoration-primary/60 underline-offset-2">
+        {seg.text}
+      </strong>
+    ) : (
+      <span key={i}>{seg.text}</span>
+    ),
+  );
 }

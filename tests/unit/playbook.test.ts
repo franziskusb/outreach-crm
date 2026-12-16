@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { activePath, playbookDefinitionSchema, renderScript, summarizeAnswers, type PlaybookDefinition } from '@/lib/playbook';
+import { activePath, playbookDefinitionSchema, renderScript, scriptSegments, summarizeAnswers, type PlaybookDefinition } from '@/lib/playbook';
 import { openDb } from '@/server/db/client';
 import { leads, playbooks } from '@/server/db/schema';
 import { createRun, listPlaybooks, runSummaries, savePlaybook, SEEDS, seedPlaybooks, updateRun } from '@/server/playbooks';
@@ -92,5 +92,21 @@ describe('playbook storage', () => {
       { label: 'Erreicht?', value: 'Ja' },
       { label: 'Notiz', value: 'Rückruf Freitag' },
     ]);
+  });
+});
+
+describe('scriptSegments', () => {
+  const me = { name: 'F' };
+  it('marks only the surname of the owner', () => {
+    expect(scriptSegments('Mit {{lead.owner}} sprechen, {{me.name}}.', { lead: { name: 'X', owner: 'Thomas Becker' }, me })).toEqual([
+      { text: 'Mit ' },
+      { text: 'Thomas ' },
+      { text: 'Becker', strong: true },
+      { text: ' sprechen, F.' },
+    ]);
+  });
+  it('marks a single-word owner and leaves the fallback plain', () => {
+    expect(scriptSegments('{{lead.owner}}', { lead: { name: 'X', owner: 'Becker' }, me })).toEqual([{ text: 'Becker', strong: true }]);
+    expect(scriptSegments('Hallo {{ lead.owner }}', { lead: { name: 'X', owner: null }, me })).toEqual([{ text: 'Hallo ' }, { text: 'Inhaber' }]);
   });
 });

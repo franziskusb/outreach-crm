@@ -81,6 +81,32 @@ export function renderScript(text: string, ctx: PlaceholderContext): string {
   });
 }
 
+export type ScriptSegment = { text: string; strong?: true };
+
+/** Like renderScript, but marks the owner's surname so the caller says "Herr Becker", not the first name. */
+export function scriptSegments(text: string, ctx: PlaceholderContext): ScriptSegment[] {
+  const out: ScriptSegment[] = [];
+  const push = (seg: ScriptSegment) => {
+    if (seg.text) out.push(seg);
+  };
+  const re = /\{\{\s*lead\.owner\s*\}\}/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    push({ text: renderScript(text.slice(last, m.index), ctx) });
+    const owner = ctx.lead.owner?.trim();
+    const split = owner ? owner.lastIndexOf(' ') : -1;
+    if (owner && split > 0) {
+      push({ text: owner.slice(0, split + 1) });
+      push({ text: owner.slice(split + 1), strong: true });
+    } else {
+      push({ text: owner || 'Inhaber', ...(owner ? { strong: true as const } : {}) });
+    }
+    last = m.index + m[0].length;
+  }
+  push({ text: renderScript(text.slice(last), ctx) });
+  return out;
+}
+
 function isAnswered(value: AnswerValue | undefined): value is AnswerValue {
   if (value === undefined || value === '' || value === false) return false;
   if (typeof value === 'object') return value.checked || value.note.trim() !== '';
